@@ -67,7 +67,7 @@ const zhCN: typeof en = {
   inventory: {
     title: '库存',
     total: '共 {value}',
-    refresh: '刷新库存',
+    refresh: '刷新',
     connecting: '正在连接 Counter-Strike 2…',
     connectingHint: '正在加载你的库存，通常只需几秒钟。',
     unavailable: 'CS2 服务器没有响应',

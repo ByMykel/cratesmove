@@ -66,7 +66,7 @@ export default {
   inventory: {
     title: 'Inventory',
     total: '{value} total',
-    refresh: 'Refresh inventory',
+    refresh: 'Refresh',
     connecting: 'Connecting to Counter-Strike 2…',
     connectingHint: 'Loading your inventory. This usually takes a few seconds.',
     unavailable: "CS2 servers aren't responding",

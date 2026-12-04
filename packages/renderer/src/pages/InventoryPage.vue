@@ -330,7 +330,7 @@ const slideoverVirtualizer = useVirtualizer({
       >
         <h2 v-if="storageId" class="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
           <button
-            class="shrink-0 font-medium text-(--ui-text-muted) hover:text-(--ui-text)"
+            class="shrink-0 font-medium text-(--ui-text-muted) transition-colors hover:text-(--ui-text)"
             @click="router.push('/inventory')"
           >
             {{ t('inventory.title') }}
@@ -362,30 +362,32 @@ const slideoverVirtualizer = useVirtualizer({
           </span>
         </h2>
         <div class="flex shrink-0 items-center gap-2">
-          <UTooltip v-if="storageId" :text="t('common.rename')">
-            <UButton
-              variant="ghost"
-              color="neutral"
-              square
-              size="sm"
-              @click="showRenameDialog = true"
-            >
-              <Pencil class="h-4 w-4" />
-            </UButton>
-          </UTooltip>
-          <UTooltip :text="t('inventory.refresh')">
-            <UButton
-              variant="ghost"
-              color="neutral"
-              square
-              size="sm"
-              :disabled="store.loading.value || storageLoading"
-              @click="refresh"
-            >
-              <Loader2 v-if="store.loading.value || storageLoading" class="h-4 w-4 animate-spin" />
-              <RefreshCw v-else class="h-4 w-4" />
-            </UButton>
-          </UTooltip>
+          <UButton
+            v-if="storageId"
+            variant="ghost"
+            color="neutral"
+            size="sm"
+            class="gap-1.5"
+            @click="showRenameDialog = true"
+          >
+            <Pencil class="h-3.5 w-3.5" />
+            {{ t('common.rename') }}
+          </UButton>
+          <UButton
+            variant="ghost"
+            color="neutral"
+            size="sm"
+            class="gap-1.5"
+            :disabled="store.loading.value || storageLoading"
+            @click="refresh"
+          >
+            <Loader2
+              v-if="store.loading.value || storageLoading"
+              class="h-3.5 w-3.5 animate-spin"
+            />
+            <RefreshCw v-else class="h-3.5 w-3.5" />
+            {{ t('inventory.refresh') }}
+          </UButton>
           <UTooltip :text="t('common.storageUnits')" class="lg:hidden">
             <UButton variant="ghost" color="neutral" square size="sm" @click="sidebarOpen = true">
               <Archive class="h-4 w-4" />
