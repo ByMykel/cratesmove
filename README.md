@@ -2,9 +2,9 @@
 
 <h1>cratesmove</h1>
 
-**A modern desktop app for managing your CS2 storage units.**
+**Desktop app for managing your CS2 storage units.**
 
-Deposit, retrieve, and organize your Counter-Strike 2 inventory items across storage units — without the clunky in-game interface.
+Moving items in and out of storage units in-game means doing it one item at a time. cratesmove lets you select a bunch of items and move them in one go.
 
 [![Release](https://img.shields.io/github/v/release/ByMykel/cratesmove?style=flat-square)](https://github.com/ByMykel/cratesmove/releases)
 [![License](https://img.shields.io/github/license/ByMykel/cratesmove?style=flat-square)](https://github.com/ByMykel/cratesmove)
@@ -15,13 +15,17 @@ Deposit, retrieve, and organize your Counter-Strike 2 inventory items across sto
 
 ## Features
 
-- **Bulk operations** — Move multiple items to or from storage units at once
-- **Item pricing** — See the value of your inventory and each storage unit
-- **Multi-account support** — Save and switch between multiple Steam accounts
+- Move many items into a storage unit, out of one, or between two units at once
+- See what your inventory and each storage unit is worth, using Steam, Skinport, Buff163 or CSFloat prices, in your currency
+- Open any item on Steam, Skinport, Buff163 or CSFloat with one click
+- Search, filter by type, rarity or trade status, and sort
+- Rename storage units
+- Save several Steam accounts and switch between them
+- Available in English and Simplified Chinese
 
 ## Download
 
-Grab the latest release for Windows, macOS, or Linux from the [Releases page](https://github.com/ByMykel/cratesmove/releases).
+Get the latest version for Windows, macOS or Linux from the [releases page](https://github.com/ByMykel/cratesmove/releases).
 
 ## Acknowledgements
 
