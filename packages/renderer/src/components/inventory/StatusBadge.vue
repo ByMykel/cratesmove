@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { TradeStatus } from '@/types/steam';
-import { statusTitle } from './tradeStatus';
+import { statusLabel, statusTitle } from './tradeStatus';
 
 const props = defineProps<{
   status: TradeStatus | 'mixed';
@@ -12,14 +12,14 @@ const view = computed(() => {
   if (props.status === 'market_listed') {
     return {
       icon: 'https://community.akamai.steamstatic.com/public/images/economy/listed_on_market.png',
-      label: 'On Market',
+      label: statusLabel('market_listed'),
       color: '#325396',
     };
   }
   if (props.status === 'trade_hold') {
     return {
       icon: 'https://community.akamai.steamstatic.com/public/images/economy/protected_items_badge2.png',
-      label: 'Trade Protected',
+      label: statusLabel('trade_hold'),
       color: '#c99810',
     };
   }

@@ -12,35 +12,14 @@ import {
 } from '@app/preload';
 import type { AuthState, UserInfo, SavedAccountMeta, GcStatus } from '@/types/steam';
 import { useInventoryStore } from '@/composables/useInventoryStore';
-
-const ERROR_MESSAGES: Record<string, string> = {
-  Expired: 'Your saved session has expired. Please sign in again.',
-  Revoked: 'Your saved session is no longer valid. Please sign in again.',
-  InvalidPassword: 'Incorrect password. Please try again.',
-  InvalidLoginAuthCode: 'Invalid Steam Guard code. Please try again.',
-  TwoFactorCodeMismatch: 'Invalid authenticator code. Please try again.',
-  AccountLoginDeniedNeedTwoFactor: 'Steam Guard authentication required.',
-  AccountLogonDenied: 'Steam Guard code required. Check your email.',
-  ExpiredLoginAuthCode: 'Steam Guard code expired. Please request a new one.',
-  RateLimitExceeded: 'Too many attempts. Please wait and try again.',
-  AccountDisabled: 'This account has been disabled.',
-  AccountLocked: 'This account is locked. Contact Steam Support to unlock it.',
-  AccountLockedDown: 'This account is locked. Contact Steam Support to unlock it.',
-  Banned: 'This account is banned from this service.',
-  LoggedInElsewhere: 'This account was signed in from another location.',
-  LogonSessionReplaced: 'This account was signed in from another location.',
-  NoConnection: "Couldn't reach Steam. Check your internet connection.",
-  ServiceUnavailable: 'Steam is temporarily unavailable. Please try again later.',
-  TryAnotherCM: 'Steam servers are busy. Please try again in a moment.',
-  Busy: 'Steam servers are busy. Please try again in a moment.',
-  Timeout: 'Connection timed out. Please try again.',
-};
+import { i18n, t } from '@/i18n';
 
 export function friendlyError(raw: string | null, code?: number): string {
   if (!raw) return '';
-  if (ERROR_MESSAGES[raw]) return ERROR_MESSAGES[raw];
+  if (/^[A-Za-z]+$/.test(raw) && i18n.global.te(`errors.${raw}`)) return t(`errors.${raw}`);
   if (code !== undefined || /^[A-Z][A-Za-z0-9]*$/.test(raw)) {
-    return `Steam couldn't complete the request (${raw}${code !== undefined ? `, code ${code}` : ''}). Please try again.`;
+    const detail = code !== undefined ? `${raw}, ${t('steamError.code', { code })}` : raw;
+    return t('steamError.generic', { detail });
   }
   return raw;
 }

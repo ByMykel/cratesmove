@@ -108,6 +108,10 @@ function fetchUrl(url: string): Promise<string> {
   return ipcRenderer.invoke('app:fetch-url', url);
 }
 
+function getItemNames(language: string): Promise<Record<string, string>> {
+  return ipcRenderer.invoke('app:get-item-names', language);
+}
+
 // Platform
 const platform = process.platform;
 
@@ -161,6 +165,7 @@ export {
   getProxySettings,
   setProxySettings,
   fetchUrl,
+  getItemNames,
   platform,
   windowMinimize,
   windowMaximize,

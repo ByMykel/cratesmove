@@ -17,7 +17,6 @@ const rates = ref<Record<string, number>>({});
 
 const { priceSource, currency } = useSettings();
 
-// Old cache from the discontinued self-hosted Steam price file
 localStorage.removeItem('cs2-prices-cache-steam');
 
 initRates();
@@ -74,7 +73,6 @@ function toPriceData(prices: Record<string, number>): PriceData {
   };
 }
 
-// csgotrader.app files are keyed by market_hash_name with prices in USD dollars
 function fromCsgoTrader<T>(
   raw: Record<string, T>,
   pick: (entry: T) => number | null | undefined,
@@ -156,7 +154,6 @@ async function refreshPrices() {
 
 function saveToCacheAndApply(source: PriceSource, data: PriceData) {
   writeCache(cacheKey(source), data);
-  // User may have switched source while this one was downloading
   if (priceSource.value === source) applyData(data);
 }
 
@@ -180,7 +177,7 @@ async function initRates() {
     rates.value = data;
     writeCache(RATES_CACHE_KEY, data);
   } catch {
-    // Keep stale rates if any; formatPrice falls back to USD without them
+    // ignore
   }
 }
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { onMounted, onUnmounted, ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useVirtualizer } from '@tanstack/vue-virtual';
@@ -26,6 +27,8 @@ import {
   PackageOpen,
 } from 'lucide-vue-next';
 import { useDebugMode } from '@/composables/useDebugMode';
+
+const { t } = useI18n();
 
 const router = useRouter();
 const store = useInventoryStore();
@@ -229,7 +232,7 @@ const slideoverVirtualizer = useVirtualizer({
         class="flex h-10 shrink-0 items-center justify-between border-b border-(--ui-border) px-4"
       >
         <h2 class="text-sm font-semibold">
-          Inventory
+          {{ t('inventory.title') }}
           <span class="text-(--ui-text-muted)">({{ store.inventoryItems.value.length }})</span>
           <span
             v-if="totalAccountValue > 0"
@@ -241,13 +244,13 @@ const slideoverVirtualizer = useVirtualizer({
             v-if="totalAccountValue > inventoryValue && inventoryValue > 0"
             class="ml-1 text-xs font-normal text-(--ui-text-muted)"
           >
-            ({{ formatPrice(totalAccountValue) }} total)
+            ({{ t('inventory.total', { value: formatPrice(totalAccountValue) }) }})
           </span>
         </h2>
         <div class="flex items-center gap-2">
           <UInput
             v-model="search"
-            placeholder="Search items..."
+            :placeholder="t('common.searchItems')"
             size="xs"
             :ui="{ root: 'w-48', base: 'h-[28px]' }"
           >
@@ -255,7 +258,7 @@ const slideoverVirtualizer = useVirtualizer({
               <Search class="h-3.5 w-3.5 text-(--ui-text-muted)" />
             </template>
           </UInput>
-          <UTooltip text="Filter & Sort">
+          <UTooltip :text="t('common.filterSort')">
             <UButton
               variant="ghost"
               color="neutral"
@@ -271,7 +274,7 @@ const slideoverVirtualizer = useVirtualizer({
               />
             </UButton>
           </UTooltip>
-          <UTooltip text="Refresh inventory">
+          <UTooltip :text="t('inventory.refresh')">
             <UButton
               variant="ghost"
               color="neutral"
@@ -284,7 +287,7 @@ const slideoverVirtualizer = useVirtualizer({
               <RefreshCw v-else class="h-4 w-4" />
             </UButton>
           </UTooltip>
-          <UTooltip text="Storage Units" class="lg:hidden">
+          <UTooltip :text="t('common.storageUnits')" class="lg:hidden">
             <UButton variant="ghost" color="neutral" square size="sm" @click="sidebarOpen = true">
               <Archive class="h-4 w-4" />
             </UButton>
@@ -297,8 +300,10 @@ const slideoverVirtualizer = useVirtualizer({
         class="flex shrink-0 items-center gap-2 border-b border-(--ui-border) bg-amber-500/10 px-4 py-1.5 text-xs text-amber-400"
       >
         <Bug class="h-3.5 w-3.5" />
-        <span>Debug mode enabled</span>
-        <button class="ml-auto underline hover:no-underline" @click="toggleDebug">Disable</button>
+        <span>{{ t('common.debugEnabled') }}</span>
+        <button class="ml-auto underline hover:no-underline" @click="toggleDebug">
+          {{ t('common.disable') }}
+        </button>
       </div>
 
       <div v-if="emptyState === 'loading'" class="flex flex-1 items-center justify-center">
@@ -320,19 +325,19 @@ const slideoverVirtualizer = useVirtualizer({
           <p class="text-sm font-medium">
             {{
               emptyState === 'connecting'
-                ? 'Connecting to Counter-Strike 2…'
+                ? t('inventory.connecting')
                 : emptyState === 'unavailable'
-                  ? "CS2 servers aren't responding"
-                  : 'Your inventory is empty'
+                  ? t('inventory.unavailable')
+                  : t('inventory.empty')
             }}
           </p>
           <p class="text-xs text-(--ui-text-muted)">
             {{
               emptyState === 'connecting'
-                ? 'Loading your inventory. This usually takes a few seconds.'
+                ? t('inventory.connectingHint')
                 : emptyState === 'unavailable'
-                  ? "Steam's CS2 servers may be busy, or this account doesn't have CS2 in its library. We'll keep trying automatically."
-                  : 'Items you get in CS2 will show up here.'
+                  ? t('inventory.unavailableHint')
+                  : t('inventory.emptyHint')
             }}
           </p>
         </div>
@@ -366,7 +371,7 @@ const slideoverVirtualizer = useVirtualizer({
       <div class="flex h-10 items-center justify-between border-b border-(--ui-border) px-4">
         <h2 class="flex items-center gap-2 text-sm font-semibold">
           <Archive class="h-4 w-4" />
-          Storage Units
+          {{ t('common.storageUnits') }}
         </h2>
       </div>
 
@@ -397,8 +402,8 @@ const slideoverVirtualizer = useVirtualizer({
     <USlideover
       v-model:open="sidebarOpen"
       side="right"
-      title="Storage Units"
-      description="Browse and select a storage unit"
+      :title="t('common.storageUnits')"
+      :description="t('inventory.browseStorage')"
     >
       <template #body>
         <div

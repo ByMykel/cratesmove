@@ -9,6 +9,7 @@ import { allowInternalOrigins } from './modules/BlockNotAllowedOrigins.js';
 import { allowExternalUrls } from './modules/ExternalUrls.js';
 import { createSteamConnection } from './modules/SteamConnection.js';
 import { fetchProxy } from './modules/FetchProxy.js';
+import { itemNames } from './modules/ItemNames.js';
 
 export async function initApp(initConfig: AppInitConfig) {
   const moduleRunner = createModuleRunner()
@@ -19,6 +20,7 @@ export async function initApp(initConfig: AppInitConfig) {
     .init(autoUpdater())
     .init(createSteamConnection())
     .init(fetchProxy())
+    .init(itemNames())
 
     // Security
     .init(

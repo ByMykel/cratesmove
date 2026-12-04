@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useSteam } from '@/composables/useSteam';
@@ -11,14 +12,17 @@ import {
   CURRENCIES,
   currencySymbol,
   PRICE_PROVIDERS,
+  LANGUAGES,
 } from '@/composables/useSettings';
 import ProxyDialog from '@/components/layout/ProxyDialog.vue';
+
+const { t } = useI18n();
 
 const { userInfo, savedAccounts, logout, disconnect, switchAccount, switchingAccount } = useSteam();
 const { updateDownloaded, updateVersion, downloadProgress, updateAvailable, installUpdate } =
   useUpdater();
 const { preference, resolvedTheme } = useTheme();
-const { priceSource, currency } = useSettings();
+const { priceSource, currency, language } = useSettings();
 const router = useRouter();
 
 const showProxyDialog = ref(false);
@@ -57,7 +61,7 @@ const activeSource = computed(
 const sourceItems = computed(() => [
   PRICE_SOURCES.map(source => ({
     label: source.label,
-    description: `via ${PRICE_PROVIDERS[source.provider].name}`,
+    description: t('header.via', { provider: PRICE_PROVIDERS[source.provider].name }),
     avatar: { src: source.icon, alt: '' },
     ui: { itemLeadingAvatar: 'rounded-sm bg-transparent' },
     active: priceSource.value === source.value,
@@ -67,7 +71,7 @@ const sourceItems = computed(() => [
   })),
   [
     {
-      label: `Prices provided by ${PRICE_PROVIDERS.csgotrader.name}`,
+      label: t('header.pricesProvidedBy', { provider: PRICE_PROVIDERS.csgotrader.name }),
       icon: 'i-lucide-external-link',
       ui: { item: 'text-xs text-(--ui-text-dimmed)', itemLeadingIcon: 'size-3.5' },
       onSelect: () => window.open(PRICE_PROVIDERS.csgotrader.url, '_blank'),
@@ -92,7 +96,7 @@ const dropdownItems = computed(() => {
 
   // Accounts group
   items.push([
-    { type: 'label', label: 'Accounts' },
+    { type: 'label', label: t('header.accounts') },
     ...otherAccounts.value.map(account => ({
       label: account.personaName,
       avatar: account.avatarUrl ? { src: account.avatarUrl, alt: account.personaName } : undefined,
@@ -100,7 +104,7 @@ const dropdownItems = computed(() => {
       onSelect: () => switchAccount(account.steamId),
     })),
     {
-      label: 'Add account',
+      label: t('header.addAccount'),
       icon: 'i-lucide-user-plus',
       ui: iconUi,
       onSelect: async () => {
@@ -113,12 +117,12 @@ const dropdownItems = computed(() => {
   // Settings group
   items.push([
     {
-      label: 'Appearance',
+      label: t('header.appearance'),
       icon: themeIcon.value,
       ui: { ...iconUi, itemTrailingIcon: 'size-3.5 text-(--ui-text-dimmed)', content: 'min-w-32' },
       children: [
         {
-          label: 'Light',
+          label: t('header.light'),
           icon: 'i-lucide-sun',
           ui: iconUi,
           active: preference.value === 'light',
@@ -127,7 +131,7 @@ const dropdownItems = computed(() => {
           },
         },
         {
-          label: 'Dark',
+          label: t('header.dark'),
           icon: 'i-lucide-moon',
           ui: iconUi,
           active: preference.value === 'dark',
@@ -136,7 +140,7 @@ const dropdownItems = computed(() => {
           },
         },
         {
-          label: 'System',
+          label: t('header.system'),
           icon: 'i-lucide-monitor',
           ui: iconUi,
           active: preference.value === 'system',
@@ -147,7 +151,21 @@ const dropdownItems = computed(() => {
       ],
     },
     {
-      label: 'Proxy',
+      label: t('header.language'),
+      icon: 'i-lucide-languages',
+      ui: { ...iconUi, itemTrailingIcon: 'size-3.5 text-(--ui-text-dimmed)', content: 'min-w-36' },
+      children: LANGUAGES.map(l => ({
+        label: l.label,
+        avatar: { src: l.flag, alt: '' },
+        ui: { itemLeadingAvatar: 'bg-transparent' },
+        active: language.value === l.value,
+        onSelect: () => {
+          language.value = l.value;
+        },
+      })),
+    },
+    {
+      label: t('header.proxy'),
       icon: 'i-lucide-globe',
       ui: iconUi,
       onSelect: () => {
@@ -159,7 +177,7 @@ const dropdownItems = computed(() => {
   // Sign out group
   items.push([
     {
-      label: 'Sign out',
+      label: t('header.signOut'),
       icon: 'i-lucide-log-out',
       color: 'error' as const,
       ui: iconUi,
@@ -187,7 +205,7 @@ const dropdownItems = computed(() => {
         @click="installUpdate()"
       >
         <Download class="h-3.5 w-3.5" />
-        Update to v{{ updateVersion }}
+        {{ t('header.updateTo', { version: updateVersion }) }}
       </UButton>
       <UButton v-else-if="isDownloading" variant="soft" size="xs" class="gap-1.5" disabled>
         <Loader2 class="h-3.5 w-3.5 animate-spin" />
@@ -201,7 +219,7 @@ const dropdownItems = computed(() => {
             color="neutral"
             size="sm"
             class="gap-2 text-(--ui-text-muted) hover:text-(--ui-text)"
-            aria-label="Price source"
+            :aria-label="t('header.priceSource')"
           >
             <img :src="activeSource.icon" alt="" class="size-4 rounded-sm" />
             <span class="text-sm">{{ activeSource.label }}</span>
@@ -223,7 +241,7 @@ const dropdownItems = computed(() => {
             color="neutral"
             size="sm"
             class="gap-1.5 text-(--ui-text-muted) hover:text-(--ui-text)"
-            aria-label="Currency"
+            :aria-label="t('header.currency')"
           >
             <span class="text-sm tabular-nums">{{ currencySymbol(currency) }}</span>
             <span class="text-sm">{{ currency }}</span>

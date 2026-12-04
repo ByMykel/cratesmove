@@ -45,6 +45,7 @@ export interface UseItemGroupsOptions {
   statusFilter?: Ref<TradeStatus[]>;
   sortBy?: Ref<SortBy>;
   getPrice?: (marketHashName: string) => number | null;
+  displayName?: (marketHashName: string) => string;
 }
 
 export function useItemGroups(
@@ -59,12 +60,14 @@ export function useItemGroups(
     const query = opts.search?.value?.toLowerCase().trim() ?? '';
 
     let source: readonly InventoryItem[] = opts.items.value;
+    const nameOf = opts.displayName ?? ((name: string) => name);
 
     // Text search filter
     if (query) {
       source = source.filter(
         item =>
           item.market_hash_name.toLowerCase().includes(query) ||
+          nameOf(item.market_hash_name).toLowerCase().includes(query) ||
           (item.custom_name && item.custom_name.toLowerCase().includes(query)),
       );
     }
@@ -138,7 +141,7 @@ export function useItemGroups(
           if (diff !== 0) return diff;
         }
 
-        return a.market_hash_name.localeCompare(b.market_hash_name);
+        return nameOf(a.market_hash_name).localeCompare(nameOf(b.market_hash_name));
       });
   });
 

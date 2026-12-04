@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { computed } from 'vue';
 import { useClipboard } from '@vueuse/core';
 import { ref } from 'vue';
+
+const { t } = useI18n();
 
 const props = withDefaults(
   defineProps<{
@@ -10,7 +13,7 @@ const props = withDefaults(
     rawData?: string;
     title?: string;
   }>(),
-  { title: 'Raw Item Data' },
+  { title: undefined },
 );
 
 const emits = defineEmits<{
@@ -41,7 +44,7 @@ async function handleCopy() {
 <template>
   <UModal
     :open="open"
-    :title="title"
+    :title="title ?? t('table.rawItemData')"
     :description="itemName"
     :ui="{ content: 'sm:max-w-2xl' }"
     @update:open="emits('update:open', $event)"
@@ -55,10 +58,10 @@ async function handleCopy() {
     <template #footer>
       <div class="flex justify-end gap-2">
         <UButton variant="outline" color="neutral" @click="emits('update:open', false)">
-          Close
+          {{ t('common.close') }}
         </UButton>
         <UButton @click="handleCopy">
-          {{ copied ? 'Copied!' : 'Copy' }}
+          {{ copied ? t('common.copied') : t('common.copy') }}
         </UButton>
       </div>
     </template>

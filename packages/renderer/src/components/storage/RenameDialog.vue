@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { ref, watch } from 'vue';
+
+const { t } = useI18n();
 
 const props = defineProps<{
   open: boolean;
@@ -30,14 +33,14 @@ function handleConfirm() {
 <template>
   <UModal
     :open="open"
-    title="Rename Storage Unit"
-    description="Enter a new name for this storage unit."
+    :title="t('storage.renameTitle')"
+    :description="t('storage.renameDescription')"
     @update:open="emits('update:open', $event)"
   >
     <template #body>
       <UInput
         v-model="name"
-        placeholder="Storage unit name"
+        :placeholder="t('storage.namePlaceholder')"
         :maxlength="36"
         :ui="{ root: 'w-full' }"
         @keydown.enter="handleConfirm"
@@ -47,9 +50,11 @@ function handleConfirm() {
     <template #footer>
       <div class="flex justify-end gap-2">
         <UButton variant="outline" color="neutral" @click="emits('update:open', false)">
-          Cancel
+          {{ t('common.cancel') }}
         </UButton>
-        <UButton :disabled="!name.trim()" @click="handleConfirm"> Rename </UButton>
+        <UButton :disabled="!name.trim()" @click="handleConfirm">
+          {{ t('common.rename') }}
+        </UButton>
       </div>
     </template>
   </UModal>

@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { computed } from 'vue';
 import { steamCancelOperation } from '@app/preload';
 import type { OperationProgress } from '@/types/steam';
 import { X } from 'lucide-vue-next';
+
+const { t } = useI18n();
 
 const props = defineProps<{
   progress: OperationProgress | null;
@@ -10,9 +13,9 @@ const props = defineProps<{
 }>();
 
 const label = computed(() => {
-  if (props.progress?.phase === 'retrieving') return 'Retrieving items...';
-  if (props.progress?.phase === 'depositing') return 'Depositing items...';
-  return 'Moving items...';
+  if (props.progress?.phase === 'retrieving') return t('operation.retrieving');
+  if (props.progress?.phase === 'depositing') return t('operation.depositing');
+  return t('operation.moving');
 });
 
 const percentage = computed(() => {
@@ -37,6 +40,8 @@ function cancel() {
       </UButton>
     </div>
     <UProgress :model-value="percentage" />
-    <p class="mt-1 text-xs text-(--ui-text-muted)">{{ percentage }}% complete</p>
+    <p class="mt-1 text-xs text-(--ui-text-muted)">
+      {{ t('operation.complete', { percent: percentage }) }}
+    </p>
   </div>
 </template>

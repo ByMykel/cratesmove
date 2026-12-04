@@ -2,7 +2,9 @@
 import { computed } from 'vue';
 import type { SortBy } from '@/composables/useItemGroups';
 import type { TradeStatus } from '@/types/steam';
-import { STATUS_LABELS } from './tradeStatus';
+import { statusLabel } from './tradeStatus';
+import { useI18n } from 'vue-i18n';
+import { useItemNames } from '@/composables/useItemNames';
 import { X } from 'lucide-vue-next';
 
 interface RarityOption {
@@ -10,24 +12,12 @@ interface RarityOption {
   color: string;
 }
 
-const ENTITY_LABELS: Record<string, string> = {
-  skin: 'Skins',
-  sticker: 'Stickers',
-  agent: 'Agents',
-  crate: 'Cases',
-  collectible: 'Collectibles',
-  graffiti: 'Graffiti',
-  music_kit: 'Music Kits',
-  keychain: 'Keychains',
-  patch: 'Patches',
-  key: 'Keys',
-  tool: 'Tools',
-  sticker_slab: 'Sticker Slabs',
-  highlight: 'Highlights',
-};
+const { t, te } = useI18n();
+const { displayName } = useItemNames();
 
 function entityLabel(entity: string): string {
-  return ENTITY_LABELS[entity] ?? entity.charAt(0).toUpperCase() + entity.slice(1);
+  const key = `filters.entity.${entity}`;
+  return te(key) ? t(key) : entity.charAt(0).toUpperCase() + entity.slice(1);
 }
 
 const props = withDefaults(
@@ -55,17 +45,11 @@ const emit = defineEmits<{
   'update:sortBy': [value: SortBy];
 }>();
 
-function statusLabel(status: TradeStatus): string {
-  return STATUS_LABELS[status];
-}
+const SORT_VALUES: SortBy[] = ['name', 'price-asc', 'price-desc', 'rarity-asc', 'rarity-desc'];
 
-const sortOptions: { label: string; value: SortBy }[] = [
-  { label: 'Default', value: 'name' },
-  { label: 'Price: Low to High', value: 'price-asc' },
-  { label: 'Price: High to Low', value: 'price-desc' },
-  { label: 'Rarity: Low to High', value: 'rarity-asc' },
-  { label: 'Rarity: High to Low', value: 'rarity-desc' },
-];
+const sortOptions = computed(() =>
+  SORT_VALUES.map(value => ({ value, label: t(`filters.sort.${value}`) })),
+);
 
 function toggle(current: string[], value: string): string[] {
   const idx = current.indexOf(value);
@@ -93,8 +77,8 @@ const hasActiveFilters = computed(
   <USlideover
     :open="props.open"
     side="right"
-    title="Filter & Sort"
-    description="Filter items by type and rarity, and change sort order"
+    :title="t('common.filterSort')"
+    :description="t('filters.description')"
     @update:open="emit('update:open', $event)"
   >
     <template #body>
@@ -104,7 +88,7 @@ const hasActiveFilters = computed(
           <div
             class="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-(--ui-text-muted)"
           >
-            Sort by
+            {{ t('filters.sortBy') }}
           </div>
           <div class="flex flex-col gap-1">
             <button
@@ -136,7 +120,7 @@ const hasActiveFilters = computed(
           <div
             class="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-(--ui-text-muted)"
           >
-            Status
+            {{ t('filters.status') }}
           </div>
           <div class="flex flex-col gap-1">
             <button
@@ -168,7 +152,7 @@ const hasActiveFilters = computed(
           <div
             class="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-(--ui-text-muted)"
           >
-            Type
+            {{ t('filters.type') }}
           </div>
           <div class="flex flex-col gap-1">
             <button
@@ -198,7 +182,7 @@ const hasActiveFilters = computed(
           <div
             class="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-(--ui-text-muted)"
           >
-            Rarity
+            {{ t('filters.rarity') }}
           </div>
           <div class="flex flex-col gap-1">
             <button
@@ -222,7 +206,7 @@ const hasActiveFilters = computed(
                 class="h-2.5 w-2.5 shrink-0 rounded-full"
                 :style="{ backgroundColor: rarity.color }"
               />
-              {{ rarity.name }}
+              {{ displayName(rarity.name) }}
             </button>
           </div>
         </div>
@@ -232,7 +216,7 @@ const hasActiveFilters = computed(
     <template v-if="hasActiveFilters" #footer>
       <UButton variant="ghost" color="neutral" block @click="clearAll">
         <X class="h-3.5 w-3.5" />
-        Clear all filters
+        {{ t('filters.clearAll') }}
       </UButton>
     </template>
   </USlideover>

@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { ref, computed } from 'vue';
 import { useSteam } from '@/composables/useSteam';
 import { ExternalLink } from 'lucide-vue-next';
+
+const { t } = useI18n();
 
 const { authState, webtokenLogin } = useSteam();
 
@@ -33,9 +36,9 @@ function openTokenUrl() {
 <template>
   <form class="flex flex-col gap-3" @submit.prevent="handleSubmit">
     <div class="flex flex-col gap-1">
-      <p class="text-sm font-semibold">Sign in with browser token</p>
+      <p class="text-sm font-semibold">{{ t('login.tokenTitle') }}</p>
       <p class="text-xs text-(--ui-text-muted)">
-        Open the Steam community page below while signed in, then paste the JSON response here.
+        {{ t('login.tokenDescription') }}
       </p>
     </div>
 
@@ -46,7 +49,7 @@ function openTokenUrl() {
       :icon="ExternalLink as unknown as string"
       @click="openTokenUrl"
     >
-      Open token page
+      {{ t('login.openTokenPage') }}
     </UButton>
 
     <UTextarea
@@ -64,11 +67,11 @@ function openTokenUrl() {
       :loading="authState === 'connecting'"
       :disabled="!isValid || authState === 'connecting'"
     >
-      Sign In
+      {{ t('login.signIn') }}
     </UButton>
 
     <p class="text-xs text-(--ui-text-dimmed)">
-      Note: token is single-use, so you'll need to fetch it again next time.
+      {{ t('login.tokenNote') }}
     </p>
   </form>
 </template>

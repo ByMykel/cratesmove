@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { ref, computed, toRef } from 'vue';
 import { useClipboard, useElementSize } from '@vueuse/core';
 import { useVirtualizer } from '@tanstack/vue-virtual';
@@ -6,12 +7,20 @@ import type { InventoryItem, TradeStatus } from '@/types/steam';
 import { useItemGroups, type ItemGroup, type SortBy } from '@/composables/useItemGroups';
 import { ChevronRight, ClipboardCopy, Check, Tag, TriangleAlert } from 'lucide-vue-next';
 import { usePrices } from '@/composables/usePrices';
+import { useItemNames } from '@/composables/useItemNames';
 import { useDebugMode } from '@/composables/useDebugMode';
-import { MARKET_ICONS, type PriceSource } from '@/composables/useSettings';
+import { MARKET_ICONS, LANGUAGES, useSettings, type PriceSource } from '@/composables/useSettings';
 import RawDataDialog from './RawDataDialog.vue';
 import StatusBadge from './StatusBadge.vue';
 
+const { t } = useI18n();
+
 const { getPrice, formatPrice } = usePrices();
+const { displayName } = useItemNames();
+
+function itemName(item: InventoryItem): string {
+  return item.market_hash_name ? displayName(item.market_hash_name) : item.name;
+}
 
 function thumb(url: string, size = '62fx62f') {
   if (!url || !url.includes('community.akamai.steamstatic.com')) return url;
@@ -43,6 +52,7 @@ const { groups } = useItemGroups({
   statusFilter: toRef(() => props.statusFilter ?? []),
   sortBy: toRef(() => props.sortBy ?? 'name'),
   getPrice,
+  displayName,
 });
 
 const expandedGroups = ref<Set<string>>(new Set());
@@ -102,27 +112,33 @@ async function copyRawData(item: InventoryItem) {
   }, 2000);
 }
 
+const { language } = useSettings();
+const marketLanguage = computed(
+  () => LANGUAGES.find(l => l.value === language.value) ?? LANGUAGES[0],
+);
+
 function marketLinks(marketHashName: string) {
   const name = encodeURIComponent(marketHashName);
+  const { steam, skinport } = marketLanguage.value;
   const links: { source: PriceSource; label: string; url: string }[] = [
     {
       source: 'steam',
-      label: 'View on Steam Market',
-      url: `https://steamcommunity.com/market/listings/730/${name}`,
+      label: t('table.viewOn', { market: 'Steam Market' }),
+      url: `https://steamcommunity.com/market/listings/730/${name}?l=${steam}`,
     },
     {
       source: 'skinport',
-      label: 'View on Skinport',
-      url: `https://skinport.com/market?search=${name}`,
+      label: t('table.viewOn', { market: 'Skinport' }),
+      url: `https://skinport.com${skinport}/market?search=${name}`,
     },
     {
       source: 'buff163',
-      label: 'View on Buff163',
+      label: t('table.viewOn', { market: 'Buff163' }),
       url: `https://buff.163.com/market/csgo#tab=selling&page_num=1&search=${name}`,
     },
     {
       source: 'csfloat',
-      label: 'View on CSFloat',
+      label: t('table.viewOn', { market: 'CSFloat' }),
       url: `https://csfloat.com/search?market_hash_name=${name}`,
     },
   ];
@@ -175,7 +191,6 @@ const flatRows = computed<FlatRow[]>(() => {
 const ROW_HEIGHT = 42;
 const scrollEl = ref<HTMLElement | null>(null);
 
-// Below this table width the inline market logos move into the row's action menu
 const COMPACT_WIDTH = 640;
 const { width: tableWidth } = useElementSize(scrollEl);
 const compact = computed(() => tableWidth.value > 0 && tableWidth.value < COMPACT_WIDTH);
@@ -207,20 +222,20 @@ const openMenuId = ref<string | null>(null);
 const { debugEnabled } = useDebugMode();
 const debugItem = ref<InventoryItem | null>(null);
 const debugData = ref<string | undefined>(undefined);
-const debugTitle = ref('Raw Item Data');
+const debugTitleKey = ref<'table.rawItemData' | 'table.resolvedItemData'>('table.rawItemData');
 const debugModalOpen = ref(false);
 
 function showRawData(item: InventoryItem) {
   debugItem.value = item;
   debugData.value = item._rawData;
-  debugTitle.value = 'Raw Item Data';
+  debugTitleKey.value = 'table.rawItemData';
   debugModalOpen.value = true;
 }
 
 function showResolvedData(item: InventoryItem) {
   debugItem.value = item;
   debugData.value = item._resolvedData;
-  debugTitle.value = 'Resolved Data (cs2-inventory-resolver)';
+  debugTitleKey.value = 'table.resolvedItemData';
   debugModalOpen.value = true;
 }
 </script>
@@ -249,9 +264,9 @@ function showResolvedData(item: InventoryItem) {
           </th>
           <th class="px-2 py-3"></th>
           <th class="py-3"></th>
-          <th class="px-2 py-3 font-semibold">Name</th>
-          <th class="px-2 py-3 font-semibold">Qty</th>
-          <th class="px-2 py-3 font-semibold text-right">Price</th>
+          <th class="px-2 py-3 font-semibold">{{ t('table.name') }}</th>
+          <th class="px-2 py-3 font-semibold">{{ t('table.qty') }}</th>
+          <th class="px-2 py-3 font-semibold text-right">{{ t('table.price') }}</th>
           <th class="px-2 py-3"></th>
         </tr>
         <tr>
@@ -290,14 +305,13 @@ function showResolvedData(item: InventoryItem) {
                       </td>
                       <td colspan="2" class="px-2 py-2 align-middle">
                         <p class="text-xs text-(--ui-text-muted)">
-                          Failed to load this item. Copy the raw data and share it so we can fix
-                          this.
+                          {{ t('table.parseError') }}
                         </p>
                       </td>
                       <td class="px-2 py-0 align-middle">
                         <button
                           class="inline-flex items-center justify-center rounded p-1 transition-colors hover:bg-(--ui-bg-elevated)"
-                          title="Copy raw data"
+                          :title="t('table.copyRawData')"
                           @click="copyRawData(groupAt(vRow.index).items[0])"
                         >
                           <Check
@@ -376,7 +390,7 @@ function showResolvedData(item: InventoryItem) {
                         <div class="flex items-center justify-center">
                           <img
                             :src="thumb(groupAt(vRow.index).image)"
-                            :alt="groupAt(vRow.index).market_hash_name"
+                            :alt="displayName(groupAt(vRow.index).market_hash_name)"
                             class="h-8 w-auto object-contain"
                             loading="lazy"
                           />
@@ -385,7 +399,9 @@ function showResolvedData(item: InventoryItem) {
                       <td class="px-2 py-0 align-middle font-medium">
                         <div class="flex items-center gap-2">
                           <span class="inline-flex min-w-0 items-center gap-1.5">
-                            <span class="truncate">{{ groupAt(vRow.index).market_hash_name }}</span>
+                            <span class="truncate">{{
+                              displayName(groupAt(vRow.index).market_hash_name)
+                            }}</span>
                             <span
                               v-if="
                                 groupAt(vRow.index).items.length === 1 &&
@@ -446,11 +462,11 @@ function showResolvedData(item: InventoryItem) {
                             ...(debugEnabled
                               ? [
                                   {
-                                    label: 'View raw data',
+                                    label: t('table.viewRawData'),
                                     onSelect: () => showRawData(groupAt(vRow.index).items[0]),
                                   },
                                   {
-                                    label: 'View resolved data',
+                                    label: t('table.viewResolvedData'),
                                     onSelect: () => showResolvedData(groupAt(vRow.index).items[0]),
                                   },
                                 ]
@@ -512,7 +528,7 @@ function showResolvedData(item: InventoryItem) {
                         <div class="flex items-center justify-center">
                           <img
                             :src="thumb(itemAt(vRow.index).image)"
-                            :alt="itemAt(vRow.index).name"
+                            :alt="itemName(itemAt(vRow.index))"
                             class="h-6 w-auto object-contain"
                             loading="lazy"
                           />
@@ -521,7 +537,7 @@ function showResolvedData(item: InventoryItem) {
                       <td class="px-2 py-0 align-middle text-xs text-(--ui-text-muted)">
                         <span class="inline-flex items-center gap-1.5">
                           <span class="truncate">
-                            {{ itemAt(vRow.index).name }}
+                            {{ itemName(itemAt(vRow.index)) }}
                             <span
                               v-if="itemAt(vRow.index).paint_wear != null"
                               class="ml-1 opacity-60"
@@ -553,11 +569,11 @@ function showResolvedData(item: InventoryItem) {
                           v-if="debugEnabled"
                           :items="[
                             {
-                              label: 'View raw data',
+                              label: t('table.viewRawData'),
                               onSelect: () => showRawData(itemAt(vRow.index)),
                             },
                             {
-                              label: 'View resolved data',
+                              label: t('table.viewResolvedData'),
                               onSelect: () => showResolvedData(itemAt(vRow.index)),
                             },
                           ]"
@@ -582,7 +598,7 @@ function showResolvedData(item: InventoryItem) {
 
     <RawDataDialog
       :open="debugModalOpen"
-      :title="debugTitle"
+      :title="t(debugTitleKey)"
       :item-name="debugItem?.name ?? ''"
       :raw-data="debugData"
       @update:open="debugModalOpen = $event"

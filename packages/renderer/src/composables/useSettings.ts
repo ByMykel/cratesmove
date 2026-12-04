@@ -4,6 +4,8 @@ import steamIcon from '@/assets/markets/steam.png';
 import skinportIcon from '@/assets/markets/skinport.png';
 import buff163Icon from '@/assets/markets/buff163.png';
 import csfloatIcon from '@/assets/markets/csfloat.png';
+import enFlag from '@/assets/flags/en.svg';
+import zhFlag from '@/assets/flags/zh.svg';
 
 export type PriceSource = 'steam' | 'skinport' | 'buff163' | 'csfloat';
 export type ProxyMode = 'none' | 'custom';
@@ -94,12 +96,20 @@ export function currencySymbol(code: Currency): string {
 
 const STORAGE_KEY = 'app-settings';
 
+export const LANGUAGES = [
+  { value: 'en', label: 'English', flag: enFlag, steam: 'english', skinport: '' },
+  { value: 'zh-CN', label: '简体中文', flag: zhFlag, steam: 'schinese', skinport: '/zh' },
+] as const;
+
+export type Language = (typeof LANGUAGES)[number]['value'];
+
 interface AppSettings {
   priceSource: PriceSource;
   currency: Currency;
+  language: Language;
 }
 
-const DEFAULTS: AppSettings = { priceSource: 'steam', currency: 'USD' };
+const DEFAULTS: AppSettings = { priceSource: 'steam', currency: 'USD', language: 'en' };
 
 function load(): AppSettings {
   try {
@@ -113,6 +123,9 @@ function load(): AppSettings {
         currency: CURRENCIES.includes(stored.currency as Currency)
           ? stored.currency!
           : DEFAULTS.currency,
+        language: LANGUAGES.some(l => l.value === stored.language)
+          ? stored.language!
+          : DEFAULTS.language,
       };
     }
   } catch {
@@ -132,9 +145,14 @@ function save(settings: AppSettings) {
 const initial = load();
 const priceSource = ref<PriceSource>(initial.priceSource);
 const currency = ref<Currency>(initial.currency);
+const language = ref<Language>(initial.language);
 
-watch([priceSource, currency], () => {
-  save({ priceSource: priceSource.value, currency: currency.value });
+watch([priceSource, currency, language], () => {
+  save({
+    priceSource: priceSource.value,
+    currency: currency.value,
+    language: language.value,
+  });
 });
 
 const proxyMode = ref<ProxyMode>('none');
@@ -158,5 +176,14 @@ function saveProxy() {
 }
 
 export function useSettings() {
-  return { priceSource, currency, proxyMode, proxyType, proxyUrl, proxyLoaded, saveProxy };
+  return {
+    priceSource,
+    currency,
+    language,
+    proxyMode,
+    proxyType,
+    proxyUrl,
+    proxyLoaded,
+    saveProxy,
+  };
 }

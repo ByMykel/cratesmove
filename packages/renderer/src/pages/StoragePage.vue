@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { onMounted, ref, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import AppLayout from '@/components/layout/AppLayout.vue';
@@ -20,6 +21,8 @@ import { useDebugMode } from '@/composables/useDebugMode';
 import { usePrices } from '@/composables/usePrices';
 import type { SortBy } from '@/composables/useItemGroups';
 import FilterPanel from '@/components/inventory/FilterPanel.vue';
+
+const { t } = useI18n();
 
 const route = useRoute();
 const router = useRouter();
@@ -49,9 +52,7 @@ const { debugEnabled, toggleDebug } = useDebugMode();
 const contents = computed(() => store.getStorageContents(storageId.value));
 const currentUnit = computed(() => store.storageUnits.value.get(storageId.value));
 const storageValue = computed(() => getTotalValue(contents.value));
-const unitName = computed(
-  () => currentUnit.value?.custom_name || currentUnit.value?.name || 'Storage Unit',
-);
+const unitName = computed(() => currentUnit.value?.custom_name || t('common.storageUnit'));
 const otherStorageUnits = computed(() =>
   store.storageUnitList.value.filter(u => u.id !== storageId.value),
 );
@@ -126,14 +127,14 @@ async function handleRename(name: string) {
     await store.renameStorage(storageId.value, name);
   } catch {
     toast.add({
-      title: 'Rename failed',
-      description: 'Steam did not respond. Try again.',
+      title: t('storage.renameFailed'),
+      description: t('storage.renameNoResponse'),
       color: 'error',
     });
     return;
   }
   await store.fetchStorageUnits();
-  toast.add({ title: `Renamed to "${name}"`, color: 'neutral' });
+  toast.add({ title: t('storage.renamed', { name }), color: 'neutral' });
 }
 
 async function refresh(id: string) {
@@ -153,14 +154,14 @@ async function refresh(id: string) {
         <div class="flex-1">
           <h2 class="text-sm font-semibold">{{ unitName }}</h2>
           <p class="text-xs text-(--ui-text-muted)">
-            {{ contents.length }} items
+            {{ t('common.items', contents.length) }}
             <span v-if="storageValue > 0">&middot; {{ formatPrice(storageValue) }}</span>
           </p>
         </div>
 
         <UInput
           v-model="search"
-          placeholder="Search items..."
+          :placeholder="t('common.searchItems')"
           size="xs"
           :ui="{ root: 'w-48', base: 'h-[28px]' }"
         >
@@ -168,7 +169,7 @@ async function refresh(id: string) {
             <Search class="h-3.5 w-3.5 text-(--ui-text-muted)" />
           </template>
         </UInput>
-        <UTooltip text="Filter & Sort">
+        <UTooltip :text="t('common.filterSort')">
           <UButton
             variant="ghost"
             color="neutral"
@@ -193,7 +194,7 @@ async function refresh(id: string) {
           @click="showRenameDialog = true"
         >
           <Pencil class="h-3.5 w-3.5" />
-          <span>Rename</span>
+          <span>{{ t('common.rename') }}</span>
         </UButton>
       </div>
 
@@ -202,8 +203,10 @@ async function refresh(id: string) {
         class="flex shrink-0 items-center gap-2 bg-amber-500/10 px-4 py-1.5 text-xs text-amber-400"
       >
         <Bug class="h-3.5 w-3.5" />
-        <span>Debug mode enabled</span>
-        <button class="ml-auto underline hover:no-underline" @click="toggleDebug">Disable</button>
+        <span>{{ t('common.debugEnabled') }}</span>
+        <button class="ml-auto underline hover:no-underline" @click="toggleDebug">
+          {{ t('common.disable') }}
+        </button>
       </div>
 
       <!-- Contents -->
@@ -230,19 +233,19 @@ async function refresh(id: string) {
         v-if="selectedIds.size > 0"
         class="sticky bottom-0 flex items-center justify-between border-t border-(--ui-border) bg-(--ui-bg) px-4 py-3"
       >
-        <span class="text-sm font-medium"> {{ selectedIds.size }} items selected </span>
+        <span class="text-sm font-medium">{{ t('common.itemsSelected', selectedIds.size) }}</span>
         <div class="flex items-center gap-2">
           <UButton variant="outline" color="neutral" @click="showMoveDialog = true">
-            Move to Another Storage
+            {{ t('storage.moveToAnother') }}
           </UButton>
-          <UButton @click="handleRetrieve"> Move to Inventory </UButton>
+          <UButton @click="handleRetrieve">{{ t('storage.moveToInventory') }}</UButton>
         </div>
       </div>
 
       <UModal
         v-model:open="showMoveDialog"
-        title="Move to Storage"
-        :description="`Select a storage unit to move ${selectedIds.size} items into.`"
+        :title="t('inventory.moveToStorage')"
+        :description="t('storage.moveDescription', selectedIds.size)"
       >
         <template #body>
           <div v-if="otherStorageUnits.length > 0" class="flex flex-col gap-1">
@@ -253,7 +256,9 @@ async function refresh(id: string) {
               @click="handleMoveToStorage(unit.id)"
             >
               <Archive class="h-4 w-4 shrink-0 text-(--ui-text-muted)" />
-              <span class="flex-1 truncate text-left">{{ unit.custom_name || unit.name }}</span>
+              <span class="flex-1 truncate text-left">{{
+                unit.custom_name || t('common.storageUnit')
+              }}</span>
               <span class="text-xs text-(--ui-text-muted)">{{ unit.item_count }}/1000</span>
             </button>
           </div>

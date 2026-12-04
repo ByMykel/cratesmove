@@ -1,11 +1,9 @@
 import type { TradeStatus } from '@/types/steam';
+import { t } from '@/i18n';
 
-/** Short labels for each trade status, used in the filter panel. */
-export const STATUS_LABELS: Record<TradeStatus, string> = {
-  tradable: 'Tradable',
-  market_listed: 'On Market',
-  trade_hold: 'Trade Protected',
-};
+export function statusLabel(status: TradeStatus): string {
+  return t(`status.${status}`);
+}
 
 /** Format a trade-hold expiry as Steam does, e.g. `Jun 11, 2026 (7:00:00) GMT`. */
 export function formatHoldExpiry(tradeHoldExpires: string): string {
@@ -25,12 +23,12 @@ export function statusTitle(
   tradeHoldExpires?: string | null,
 ): string | null {
   if (status === 'market_listed') {
-    return 'This item is listed on the Steam Community Market and cannot be consumed or modified while listed.';
+    return t('status.marketListedTitle');
   }
   if (status === 'trade_hold') {
     return tradeHoldExpires
-      ? `This item is trade-protected and cannot be consumed, modified, or transferred until ${formatHoldExpiry(tradeHoldExpires)}`
-      : 'This item is trade-protected and cannot be consumed, modified, or transferred.';
+      ? t('status.tradeHoldUntilTitle', { date: formatHoldExpiry(tradeHoldExpires) })
+      : t('status.tradeHoldTitle');
   }
   return null;
 }

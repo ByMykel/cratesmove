@@ -17,6 +17,7 @@ declare module 'vue' {
     CredentialLogin: typeof import('./src/components/auth/CredentialLogin.vue')['default']
     FilterPanel: typeof import('./src/components/inventory/FilterPanel.vue')['default']
     ItemTable: typeof import('./src/components/inventory/ItemTable.vue')['default']
+    LanguagePicker: typeof import('./src/components/layout/LanguagePicker.vue')['default']
     OperationProgress: typeof import('./src/components/inventory/OperationProgress.vue')['default']
     ProxyDialog: typeof import('./src/components/layout/ProxyDialog.vue')['default']
     RawDataDialog: typeof import('./src/components/inventory/RawDataDialog.vue')['default']

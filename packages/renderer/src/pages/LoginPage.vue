@@ -1,12 +1,16 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { computed, ref, watch } from 'vue';
 import CredentialLogin from '@/components/auth/CredentialLogin.vue';
 import WebtokenLogin from '@/components/auth/WebtokenLogin.vue';
 import SavedAccountList from '@/components/auth/SavedAccountList.vue';
 import ProxyDialog from '@/components/layout/ProxyDialog.vue';
+import LanguagePicker from '@/components/layout/LanguagePicker.vue';
 import { useRoute } from 'vue-router';
 import { useSteam } from '@/composables/useSteam';
 import { useSettings } from '@/composables/useSettings';
+
+const { t } = useI18n();
 
 const { savedAccounts } = useSteam();
 const { proxyMode } = useSettings();
@@ -50,7 +54,7 @@ const otherMethod = computed(() => (view.value === 'webtoken' ? 'credentials' : 
             class="mb-4 self-start"
             @click="view = 'accounts'"
           >
-            Saved accounts
+            {{ t('login.savedAccounts') }}
           </UButton>
 
           <CredentialLogin v-if="view === 'credentials'" />
@@ -71,14 +75,16 @@ const otherMethod = computed(() => (view.value === 'webtoken' ? 'credentials' : 
             <div class="flex min-w-0 flex-1 flex-col">
               <span class="text-sm font-medium">
                 {{
-                  otherMethod === 'webtoken' ? 'Use a browser token' : 'Use username and password'
+                  otherMethod === 'webtoken'
+                    ? t('login.useBrowserToken')
+                    : t('login.useCredentials')
                 }}
               </span>
               <span class="truncate text-xs text-(--ui-text-muted)">
                 {{
                   otherMethod === 'webtoken'
-                    ? 'One-time sign-in, nothing is saved'
-                    : 'Stays signed in on this device'
+                    ? t('login.browserTokenHint')
+                    : t('login.credentialsHint')
                 }}
               </span>
             </div>
@@ -88,6 +94,8 @@ const otherMethod = computed(() => (view.value === 'webtoken' ? 'credentials' : 
       </UCard>
     </div>
 
+    <LanguagePicker size="xs" class="absolute bottom-4 left-4" />
+
     <UButton
       variant="ghost"
       color="neutral"
@@ -96,7 +104,7 @@ const otherMethod = computed(() => (view.value === 'webtoken' ? 'credentials' : 
       class="absolute bottom-4 right-4 text-(--ui-text-dimmed)"
       @click="showProxyDialog = true"
     >
-      {{ proxyMode === 'custom' ? 'Proxy enabled' : 'Configure proxy' }}
+      {{ proxyMode === 'custom' ? t('login.proxyEnabled') : t('login.configureProxy') }}
     </UButton>
 
     <ProxyDialog v-model:open="showProxyDialog" />

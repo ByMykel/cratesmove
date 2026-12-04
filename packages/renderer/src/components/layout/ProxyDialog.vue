@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { ref, watch, computed } from 'vue';
 import { useSettings, type ProxyMode, type ProxyType } from '@/composables/useSettings';
+
+const { t } = useI18n();
 
 const props = defineProps<{ open: boolean }>();
 const emits = defineEmits<{ 'update:open': [value: boolean] }>();
@@ -36,8 +39,8 @@ function handleSave() {
 <template>
   <UModal
     :open="open"
-    title="Proxy Settings"
-    description="Configure a proxy for Steam connections."
+    :title="t('proxy.title')"
+    :description="t('proxy.description')"
     :ui="{ footer: 'flex justify-end gap-2' }"
     @update:open="emits('update:open', $event)"
   >
@@ -62,8 +65,8 @@ function handleSave() {
               <span v-if="localMode === 'none'" class="h-2 w-2 rounded-full bg-(--ui-primary)" />
             </span>
             <div>
-              <p class="font-medium">Direct connection</p>
-              <p class="text-xs text-(--ui-text-toned)">No proxy</p>
+              <p class="font-medium">{{ t('proxy.direct') }}</p>
+              <p class="text-xs text-(--ui-text-toned)">{{ t('proxy.noProxy') }}</p>
             </div>
           </button>
 
@@ -85,8 +88,8 @@ function handleSave() {
               <span v-if="localMode === 'custom'" class="h-2 w-2 rounded-full bg-(--ui-primary)" />
             </span>
             <div>
-              <p class="font-medium">Custom proxy</p>
-              <p class="text-xs text-(--ui-text-toned)">HTTP or SOCKS5 proxy</p>
+              <p class="font-medium">{{ t('proxy.custom') }}</p>
+              <p class="text-xs text-(--ui-text-toned)">{{ t('proxy.customHint') }}</p>
             </div>
           </button>
         </div>
@@ -97,17 +100,17 @@ function handleSave() {
         >
           <div class="flex gap-1 rounded-lg bg-(--ui-bg-elevated) p-1">
             <button
-              v-for="t in ['http', 'socks5'] as const"
-              :key="t"
+              v-for="kind in ['http', 'socks5'] as const"
+              :key="kind"
               class="flex-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors"
               :class="
-                localType === t
+                localType === kind
                   ? 'bg-(--ui-bg) text-(--ui-text) shadow-sm'
                   : 'text-(--ui-text-muted) hover:text-(--ui-text)'
               "
-              @click="localType = t"
+              @click="localType = kind"
             >
-              {{ t === 'http' ? 'HTTP' : 'SOCKS5' }}
+              {{ kind === 'http' ? 'HTTP' : 'SOCKS5' }}
             </button>
           </div>
 
@@ -124,9 +127,9 @@ function handleSave() {
 
     <template #footer>
       <UButton variant="ghost" color="neutral" @click="emits('update:open', false)">
-        Cancel
+        {{ t('common.cancel') }}
       </UButton>
-      <UButton :disabled="!isValid" @click="handleSave"> Save </UButton>
+      <UButton :disabled="!isValid" @click="handleSave">{{ t('common.save') }}</UButton>
     </template>
   </UModal>
 </template>

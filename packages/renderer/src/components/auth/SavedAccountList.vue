@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { ref } from 'vue';
 import { useSteam } from '@/composables/useSteam';
 import { Loader2, Plus, X } from 'lucide-vue-next';
+
+const { t } = useI18n();
 
 const emit = defineEmits<{ add: [] }>();
 
@@ -17,7 +20,7 @@ async function handleSwitch(steamId: string) {
 
 <template>
   <div class="flex flex-col gap-2">
-    <p class="text-sm font-medium text-(--ui-text-muted)">Choose an account</p>
+    <p class="text-sm font-medium text-(--ui-text-muted)">{{ t('login.chooseAccount') }}</p>
 
     <!-- Empty state -->
     <div
@@ -98,7 +101,7 @@ async function handleSwitch(steamId: string) {
         >
           <Plus class="h-4 w-4" />
         </div>
-        <span class="text-sm font-medium">Add account</span>
+        <span class="text-sm font-medium">{{ t('login.addAccount') }}</span>
       </div>
     </div>
   </div>

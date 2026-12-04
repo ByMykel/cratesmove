@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { useSteam, friendlyError } from '@/composables/useSteam';
-import { watch, onMounted } from 'vue';
+import { computed, watch, onMounted } from 'vue';
+import { en, zh_cn } from '@nuxt/ui/locale';
+import { useSettings } from '@/composables/useSettings';
 import { useRouter } from 'vue-router';
 import { onSteamEvent } from '@app/preload';
 import TitleBar from '@/components/layout/TitleBar.vue';
@@ -8,6 +10,8 @@ import { debugLog } from '@/utils/debugLog';
 
 const { isConnected, switchingAccount, getSavedAccounts } = useSteam();
 const toast = useToast();
+const { language } = useSettings();
+const uiLocale = computed(() => (language.value === 'zh-CN' ? zh_cn : en));
 const router = useRouter();
 
 onSteamEvent('steam:error', (_event: unknown, data: { message: string; code?: number }) => {
@@ -42,7 +46,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <UApp :toaster="{ position: 'bottom-left' }">
+  <UApp :locale="uiLocale" :toaster="{ position: 'bottom-left' }">
     <div class="flex h-screen flex-col overflow-hidden">
       <TitleBar class="shrink-0" />
       <router-view class="min-h-0 flex-1" />
