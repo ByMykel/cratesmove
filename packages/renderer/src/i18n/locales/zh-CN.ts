@@ -108,12 +108,9 @@ const zhCN: typeof en = {
     complete: '已完成 {percent}%',
   },
   filters: {
-    description: '按类型和稀有度筛选物品，并更改排序方式',
-    sortBy: '排序方式',
     status: '状态',
     type: '类型',
     rarity: '稀有度',
-    clearAll: '清除所有筛选',
     sort: {
       name: '默认',
       'price-asc': '价格：从低到高',

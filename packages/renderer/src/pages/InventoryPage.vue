@@ -1,35 +1,37 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { onMounted, onUnmounted, ref, computed, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useVirtualizer } from '@tanstack/vue-virtual';
 import AppLayout from '@/components/layout/AppLayout.vue';
 import ItemTable from '@/components/inventory/ItemTable.vue';
 import StorageUnitCard from '@/components/inventory/StorageUnitCard.vue';
 import BulkActions from '@/components/inventory/BulkActions.vue';
 import OperationProgress from '@/components/inventory/OperationProgress.vue';
+import RenameDialog from '@/components/storage/RenameDialog.vue';
 
 import { useInventoryStore } from '@/composables/useInventoryStore';
 import { useSelection } from '@/composables/useSelection';
 import { usePrices } from '@/composables/usePrices';
 import { useSteam } from '@/composables/useSteam';
-import type { SortBy } from '@/composables/useItemGroups';
-import type { TradeStatus } from '@/types/steam';
-import FilterPanel from '@/components/inventory/FilterPanel.vue';
+import { rarityRank, type SortBy } from '@/composables/useItemGroups';
+import type { InventoryItem, TradeStatus } from '@/types/steam';
+import FilterToolbar from '@/components/inventory/FilterToolbar.vue';
 import {
   Loader2,
   RefreshCw,
   Archive,
-  Search,
-  SlidersHorizontal,
   Bug,
   CloudOff,
   PackageOpen,
+  ChevronRight,
+  Pencil,
 } from 'lucide-vue-next';
 import { useDebugMode } from '@/composables/useDebugMode';
 
 const { t } = useI18n();
 
+const route = useRoute();
 const router = useRouter();
 const store = useInventoryStore();
 const { switchingAccount, gcStatus } = useSteam();
@@ -42,6 +44,7 @@ const {
 } = useSelection();
 const { getPrice, formatPrice } = usePrices();
 const { debugEnabled, toggleDebug } = useDebugMode();
+const toast = useToast();
 
 const search = ref('');
 const rarityFilter = ref<string[]>([]);
@@ -54,6 +57,22 @@ const sortBy = ref<SortBy>('name');
 // else" — including non-marketable collectibles — so it's not offered.
 const STATUS_ORDER: TradeStatus[] = ['market_listed', 'trade_hold'];
 const sidebarOpen = ref(false);
+
+const storageId = computed(() => (route.params.storageId as string | undefined) || null);
+const currentUnit = computed(() =>
+  storageId.value ? store.storageUnits.value.get(storageId.value) : undefined,
+);
+const unitName = computed(() => currentUnit.value?.custom_name || t('common.storageUnit'));
+const otherStorageUnits = computed(() =>
+  store.storageUnitList.value.filter(u => u.id !== storageId.value),
+);
+const items = computed(() =>
+  storageId.value ? store.getStorageContents(storageId.value) : store.inventoryItems.value,
+);
+
+const storageLoading = ref(false);
+const showRenameDialog = ref(false);
+const showMoveDialog = ref(false);
 
 const GC_SLOW_MS = 20_000;
 const gcSlow = ref(false);
@@ -77,49 +96,59 @@ onUnmounted(() => {
 });
 
 const emptyState = computed(() => {
+  if (storageId.value) {
+    return storageLoading.value && items.value.length === 0 ? 'loading' : null;
+  }
   if (store.inventoryItems.value.length > 0) return null;
   if (store.loading.value) return 'loading';
   if (gcStatus.value === 'connected') return 'empty';
   if (gcSlow.value) return 'unavailable';
   return 'connecting';
 });
-const filterPanelOpen = ref(false);
+
+function matchesOtherFilters(item: InventoryItem, skip: 'rarity' | 'entity' | 'status') {
+  if (skip !== 'rarity' && rarityFilter.value.length > 0) {
+    if (!item.rarity?.name || !rarityFilter.value.includes(item.rarity.name)) return false;
+  }
+  if (skip !== 'entity' && entityFilter.value.length > 0) {
+    if (!item.entity || !entityFilter.value.includes(item.entity)) return false;
+  }
+  if (skip !== 'status' && statusFilter.value.length > 0) {
+    if (!statusFilter.value.includes(item.status ?? 'tradable')) return false;
+  }
+  return true;
+}
 
 const availableRarities = computed(() => {
-  const seen = new Map<string, string>();
-  for (const item of store.inventoryItems.value) {
-    if (item.rarity?.name && !seen.has(item.rarity.name)) {
-      seen.set(item.rarity.name, item.rarity.color);
-    }
+  const all = new Map<string, NonNullable<InventoryItem['rarity']>>();
+  const visible = new Set<string>(rarityFilter.value);
+  for (const item of items.value) {
+    if (!item.rarity?.name) continue;
+    all.set(item.rarity.name, item.rarity);
+    if (matchesOtherFilters(item, 'rarity')) visible.add(item.rarity.name);
   }
-  return [...seen.entries()]
-    .map(([name, color]) => ({ name, color }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+  return [...visible]
+    .map(name => all.get(name))
+    .filter(rarity => rarity != null)
+    .sort((a, b) => rarityRank(a) - rarityRank(b) || a.name.localeCompare(b.name))
+    .map(rarity => ({ name: rarity.name, color: rarity.color }));
 });
 
 const availableEntities = computed(() => {
-  const set = new Set<string>();
-  for (const item of store.inventoryItems.value) {
-    if (item.entity) set.add(item.entity);
+  const set = new Set<string>(entityFilter.value);
+  for (const item of items.value) {
+    if (item.entity && matchesOtherFilters(item, 'entity')) set.add(item.entity);
   }
   return [...set].sort();
 });
 
 const availableStatuses = computed(() => {
-  const set = new Set<TradeStatus>();
-  for (const item of store.inventoryItems.value) {
-    set.add(item.status ?? 'tradable');
+  const set = new Set<TradeStatus>(statusFilter.value);
+  for (const item of items.value) {
+    if (matchesOtherFilters(item, 'status')) set.add(item.status ?? 'tradable');
   }
   return STATUS_ORDER.filter(s => set.has(s));
 });
-
-const hasActiveFilters = computed(
-  () =>
-    rarityFilter.value.length > 0 ||
-    entityFilter.value.length > 0 ||
-    statusFilter.value.length > 0 ||
-    sortBy.value !== 'name',
-);
 
 // Pre-compute all values in a single pass instead of per-unit iterations
 const valueIndex = computed(() => {
@@ -178,6 +207,25 @@ watch(store.storageUnitList, () => inspectAllUnits());
 
 watch([search, rarityFilter, entityFilter, statusFilter, sortBy], () => clearSelection());
 
+watch(
+  storageId,
+  async id => {
+    clearSelection();
+    search.value = '';
+    rarityFilter.value = [];
+    entityFilter.value = [];
+    statusFilter.value = [];
+    if (!id) return;
+    storageLoading.value = true;
+    try {
+      await Promise.all([store.inspectStorage(id), store.fetchStorageUnits()]);
+    } finally {
+      if (storageId.value === id) storageLoading.value = false;
+    }
+  },
+  { immediate: true },
+);
+
 // Clear component-local state when switching accounts so stale IDs
 // don't prevent re-inspection or leave phantom selections.
 watch(switchingAccount, switching => {
@@ -185,19 +233,69 @@ watch(switchingAccount, switching => {
     inspectRun++;
     inspectedIds.clear();
     clearSelection();
+    if (storageId.value) router.replace('/inventory');
   }
 });
 
-async function handleDeposit(storageId: string) {
+async function handleDeposit(targetStorageId: string) {
   const itemIds = [...selectedIds.value];
   clearSelection();
-  await store.depositToStorage(storageId, itemIds);
-  await store.inspectStorage(storageId);
+  await store.depositToStorage(targetStorageId, itemIds);
+  await store.inspectStorage(targetStorageId);
   await store.refreshAll();
 }
 
+async function refreshStorage(id: string) {
+  await Promise.all([store.inspectStorage(id), store.fetchInventory(), store.fetchStorageUnits()]);
+}
+
+function refresh() {
+  if (storageId.value) refreshStorage(storageId.value);
+  else store.refreshAll();
+}
+
+async function handleRetrieve() {
+  const id = storageId.value;
+  if (!id) return;
+  const itemIds = [...selectedIds.value];
+  clearSelection();
+  await store.retrieveFromStorage(id, itemIds);
+  await refreshStorage(id);
+}
+
+async function handleMoveToStorage(targetStorageId: string) {
+  const id = storageId.value;
+  if (!id) return;
+  showMoveDialog.value = false;
+  const itemIds = [...selectedIds.value];
+  clearSelection();
+  await store.moveToStorage(id, targetStorageId, itemIds);
+  await Promise.all([
+    store.inspectStorage(id),
+    store.inspectStorage(targetStorageId),
+    store.refreshAll(),
+  ]);
+}
+
+async function handleRename(name: string) {
+  const id = storageId.value;
+  if (!id) return;
+  try {
+    await store.renameStorage(id, name);
+  } catch {
+    toast.add({
+      title: t('storage.renameFailed'),
+      description: t('storage.renameNoResponse'),
+      color: 'error',
+    });
+    return;
+  }
+  await store.fetchStorageUnits();
+  toast.add({ title: t('storage.renamed', { name }), color: 'neutral' });
+}
+
 function openStorage(id: string) {
-  router.push(`/storage/${id}`);
+  router.push(id === storageId.value ? '/inventory' : `/inventory/${id}`);
 }
 
 // Virtualize the storage units sidebar
@@ -226,12 +324,28 @@ const slideoverVirtualizer = useVirtualizer({
 
 <template>
   <AppLayout>
-    <!-- Main inventory panel -->
     <div class="flex flex-1 flex-col overflow-hidden">
       <div
-        class="flex h-10 shrink-0 items-center justify-between border-b border-(--ui-border) px-4"
+        class="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-(--ui-border) px-4"
       >
-        <h2 class="text-sm font-semibold">
+        <h2 v-if="storageId" class="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
+          <button
+            class="shrink-0 font-medium text-(--ui-text-muted) hover:text-(--ui-text)"
+            @click="router.push('/inventory')"
+          >
+            {{ t('inventory.title') }}
+          </button>
+          <ChevronRight class="h-3.5 w-3.5 shrink-0 text-(--ui-text-dimmed)" />
+          <span class="truncate">{{ unitName }}</span>
+          <span class="shrink-0 text-(--ui-text-muted)">({{ items.length }})</span>
+          <span
+            v-if="storageValue(storageId) > 0"
+            class="ml-1 shrink-0 text-xs font-normal text-(--ui-text-muted)"
+          >
+            {{ formatPrice(storageValue(storageId)) }}
+          </span>
+        </h2>
+        <h2 v-else class="text-sm font-semibold">
           {{ t('inventory.title') }}
           <span class="text-(--ui-text-muted)">({{ store.inventoryItems.value.length }})</span>
           <span
@@ -247,31 +361,16 @@ const slideoverVirtualizer = useVirtualizer({
             ({{ t('inventory.total', { value: formatPrice(totalAccountValue) }) }})
           </span>
         </h2>
-        <div class="flex items-center gap-2">
-          <UInput
-            v-model="search"
-            :placeholder="t('common.searchItems')"
-            size="xs"
-            :ui="{ root: 'w-48', base: 'h-[28px]' }"
-          >
-            <template #leading>
-              <Search class="h-3.5 w-3.5 text-(--ui-text-muted)" />
-            </template>
-          </UInput>
-          <UTooltip :text="t('common.filterSort')">
+        <div class="flex shrink-0 items-center gap-2">
+          <UTooltip v-if="storageId" :text="t('common.rename')">
             <UButton
               variant="ghost"
               color="neutral"
               square
               size="sm"
-              class="relative"
-              @click="filterPanelOpen = true"
+              @click="showRenameDialog = true"
             >
-              <SlidersHorizontal class="h-4 w-4" />
-              <span
-                v-if="hasActiveFilters"
-                class="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-(--ui-primary)"
-              />
+              <Pencil class="h-4 w-4" />
             </UButton>
           </UTooltip>
           <UTooltip :text="t('inventory.refresh')">
@@ -280,10 +379,10 @@ const slideoverVirtualizer = useVirtualizer({
               color="neutral"
               square
               size="sm"
-              :disabled="store.loading.value"
-              @click="store.refreshAll"
+              :disabled="store.loading.value || storageLoading"
+              @click="refresh"
             >
-              <Loader2 v-if="store.loading.value" class="h-4 w-4 animate-spin" />
+              <Loader2 v-if="store.loading.value || storageLoading" class="h-4 w-4 animate-spin" />
               <RefreshCw v-else class="h-4 w-4" />
             </UButton>
           </UTooltip>
@@ -343,22 +442,48 @@ const slideoverVirtualizer = useVirtualizer({
         </div>
       </div>
 
-      <ItemTable
-        v-else
-        :items="store.inventoryItems.value"
-        :selected-ids="selectedIds"
-        :disabled="store.operationInProgress.value"
-        :search="search"
-        :rarity-filter="rarityFilter"
-        :entity-filter="entityFilter"
-        :status-filter="statusFilter"
-        :sort-by="sortBy"
-        @toggle-item="toggleSelection"
-        @toggle-group="toggleBatch"
-        @toggle-all="toggleBatch"
-      />
+      <template v-else>
+        <FilterToolbar
+          v-model:search="search"
+          v-model:rarity-filter="rarityFilter"
+          v-model:entity-filter="entityFilter"
+          v-model:status-filter="statusFilter"
+          v-model:sort-by="sortBy"
+          :rarities="availableRarities"
+          :entities="availableEntities"
+          :statuses="availableStatuses"
+        />
+        <ItemTable
+          :key="storageId ?? 'inventory'"
+          :items="items"
+          :selected-ids="selectedIds"
+          :disabled="store.operationInProgress.value"
+          :search="search"
+          :rarity-filter="rarityFilter"
+          :entity-filter="entityFilter"
+          :status-filter="statusFilter"
+          :sort-by="sortBy"
+          @toggle-item="toggleSelection"
+          @toggle-group="toggleBatch"
+          @toggle-all="toggleBatch"
+        />
+      </template>
+
+      <div
+        v-if="storageId && selectionCount > 0"
+        class="sticky bottom-0 flex items-center justify-between border-t border-(--ui-border) bg-(--ui-bg) px-4 py-3"
+      >
+        <span class="text-sm font-medium">{{ t('common.itemsSelected', selectionCount) }}</span>
+        <div class="flex items-center gap-2">
+          <UButton variant="outline" color="neutral" @click="showMoveDialog = true">
+            {{ t('storage.moveToAnother') }}
+          </UButton>
+          <UButton @click="handleRetrieve">{{ t('storage.moveToInventory') }}</UButton>
+        </div>
+      </div>
 
       <BulkActions
+        v-else-if="!storageId"
         :selection-count="selectionCount"
         :storage-units="store.storageUnitList.value"
         @deposit="handleDeposit"
@@ -366,7 +491,6 @@ const slideoverVirtualizer = useVirtualizer({
       />
     </div>
 
-    <!-- Storage units sidebar (large screens) -->
     <div class="hidden lg:flex w-96 flex-col border-l border-(--ui-border)">
       <div class="flex h-10 items-center justify-between border-b border-(--ui-border) px-4">
         <h2 class="flex items-center gap-2 text-sm font-semibold">
@@ -385,6 +509,7 @@ const slideoverVirtualizer = useVirtualizer({
             v-for="vRow in sidebarVirtualizer.getVirtualItems()"
             :key="store.storageUnitList.value[vRow.index].id"
             :unit="store.storageUnitList.value[vRow.index]"
+            :active="store.storageUnitList.value[vRow.index].id === storageId"
             :price="
               storageValue(store.storageUnitList.value[vRow.index].id) > 0
                 ? formatPrice(storageValue(store.storageUnitList.value[vRow.index].id))
@@ -398,7 +523,6 @@ const slideoverVirtualizer = useVirtualizer({
       </div>
     </div>
 
-    <!-- Storage units slideover (small screens) -->
     <USlideover
       v-model:open="sidebarOpen"
       side="right"
@@ -416,6 +540,7 @@ const slideoverVirtualizer = useVirtualizer({
             v-for="vRow in slideoverVirtualizer.getVirtualItems()"
             :key="store.storageUnitList.value[vRow.index].id"
             :unit="store.storageUnitList.value[vRow.index]"
+            :active="store.storageUnitList.value[vRow.index].id === storageId"
             :price="
               storageValue(store.storageUnitList.value[vRow.index].id) > 0
                 ? formatPrice(storageValue(store.storageUnitList.value[vRow.index].id))
@@ -432,15 +557,34 @@ const slideoverVirtualizer = useVirtualizer({
       </template>
     </USlideover>
 
-    <FilterPanel
-      v-model:open="filterPanelOpen"
-      v-model:rarity-filter="rarityFilter"
-      v-model:entity-filter="entityFilter"
-      v-model:status-filter="statusFilter"
-      v-model:sort-by="sortBy"
-      :rarities="availableRarities"
-      :entities="availableEntities"
-      :statuses="availableStatuses"
+    <UModal
+      v-model:open="showMoveDialog"
+      :title="t('inventory.moveToStorage')"
+      :description="t('storage.moveDescription', selectionCount)"
+    >
+      <template #body>
+        <div v-if="otherStorageUnits.length > 0" class="flex flex-col gap-1">
+          <button
+            v-for="unit in otherStorageUnits"
+            :key="unit.id"
+            class="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors hover:bg-(--ui-bg-elevated)"
+            @click="handleMoveToStorage(unit.id)"
+          >
+            <Archive class="h-4 w-4 shrink-0 text-(--ui-text-muted)" />
+            <span class="flex-1 truncate text-left">
+              {{ unit.custom_name || t('common.storageUnit') }}
+            </span>
+            <span class="text-xs text-(--ui-text-muted)">{{ unit.item_count }}/1000</span>
+          </button>
+        </div>
+      </template>
+    </UModal>
+
+    <RenameDialog
+      :open="showRenameDialog"
+      :current-name="currentUnit?.custom_name ?? ''"
+      @update:open="showRenameDialog = $event"
+      @confirm="handleRename"
     />
 
     <OperationProgress

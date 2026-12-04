@@ -14,15 +14,9 @@ const router = createRouter({
       meta: { requiresAuth: false },
     },
     {
-      path: '/inventory',
+      path: '/inventory/:storageId?',
       name: 'inventory',
       component: () => import('@/pages/InventoryPage.vue'),
-      meta: { requiresAuth: true },
-    },
-    {
-      path: '/storage/:id',
-      name: 'storage',
-      component: () => import('@/pages/StoragePage.vue'),
       meta: { requiresAuth: true },
     },
   ],

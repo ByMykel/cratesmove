@@ -110,12 +110,9 @@ export default {
     complete: '{percent}% complete',
   },
   filters: {
-    description: 'Filter items by type and rarity, and change sort order',
-    sortBy: 'Sort by',
     status: 'Status',
     type: 'Type',
     rarity: 'Rarity',
-    clearAll: 'Clear all filters',
     sort: {
       name: 'Default',
       'price-asc': 'Price: Low to High',

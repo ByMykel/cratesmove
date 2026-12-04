@@ -32,7 +32,7 @@ const RARITY_ORDER: Record<string, number> = {
   rarity_ancient: 5,
 };
 
-function rarityRank(rarity: { id: string } | null): number {
+export function rarityRank(rarity: { id: string } | null): number {
   if (!rarity) return -1;
   return RARITY_ORDER[rarity.id] ?? -1;
 }
