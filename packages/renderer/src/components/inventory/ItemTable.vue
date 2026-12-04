@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { ref, computed, toRef } from 'vue';
-import { useClipboard } from '@vueuse/core';
+import { useClipboard, useElementSize } from '@vueuse/core';
 import { useVirtualizer } from '@tanstack/vue-virtual';
 import type { InventoryItem, TradeStatus } from '@/types/steam';
 import { useItemGroups, type ItemGroup, type SortBy } from '@/composables/useItemGroups';
 import { ChevronRight, ClipboardCopy, Check, Tag, TriangleAlert } from 'lucide-vue-next';
 import { usePrices } from '@/composables/usePrices';
 import { useDebugMode } from '@/composables/useDebugMode';
+import { MARKET_ICONS, type PriceSource } from '@/composables/useSettings';
 import RawDataDialog from './RawDataDialog.vue';
 import StatusBadge from './StatusBadge.vue';
 
@@ -101,9 +102,40 @@ async function copyRawData(item: InventoryItem) {
   }, 2000);
 }
 
-function openOnMarket(marketHashName: string) {
-  const url = `https://steamcommunity.com/market/listings/730/${encodeURIComponent(marketHashName)}`;
-  window.open(url, '_blank');
+function marketLinks(marketHashName: string) {
+  const name = encodeURIComponent(marketHashName);
+  const links: { source: PriceSource; label: string; url: string }[] = [
+    {
+      source: 'steam',
+      label: 'View on Steam Market',
+      url: `https://steamcommunity.com/market/listings/730/${name}`,
+    },
+    {
+      source: 'skinport',
+      label: 'View on Skinport',
+      url: `https://skinport.com/market?search=${name}`,
+    },
+    {
+      source: 'buff163',
+      label: 'View on Buff163',
+      url: `https://buff.163.com/market/csgo#tab=selling&page_num=1&search=${name}`,
+    },
+    {
+      source: 'csfloat',
+      label: 'View on CSFloat',
+      url: `https://csfloat.com/search?market_hash_name=${name}`,
+    },
+  ];
+  return links.map(link => ({ ...link, icon: MARKET_ICONS[link.source] }));
+}
+
+function marketMenuItems(marketHashName: string) {
+  return marketLinks(marketHashName).map(link => ({
+    label: link.label,
+    avatar: { src: link.icon, alt: '' },
+    ui: { itemLeadingAvatar: 'rounded-sm bg-transparent' },
+    onSelect: () => window.open(link.url, '_blank'),
+  }));
 }
 
 // Dim only items that are non-movable for "system" reasons (coins, base weapons).
@@ -142,6 +174,11 @@ const flatRows = computed<FlatRow[]>(() => {
 
 const ROW_HEIGHT = 42;
 const scrollEl = ref<HTMLElement | null>(null);
+
+// Below this table width the inline market logos move into the row's action menu
+const COMPACT_WIDTH = 640;
+const { width: tableWidth } = useElementSize(scrollEl);
+const compact = computed(() => tableWidth.value > 0 && tableWidth.value < COMPACT_WIDTH);
 
 const virtualizer = useVirtualizer({
   get count() {
@@ -346,23 +383,42 @@ function showResolvedData(item: InventoryItem) {
                         </div>
                       </td>
                       <td class="px-2 py-0 align-middle font-medium">
-                        <span class="inline-flex items-center gap-1.5">
-                          <span class="truncate">{{ groupAt(vRow.index).market_hash_name }}</span>
-                          <span
-                            v-if="
-                              groupAt(vRow.index).items.length === 1 &&
-                              groupAt(vRow.index).items[0].custom_name
-                            "
-                            class="inline-flex shrink-0 items-center gap-1 font-normal text-(--ui-text-muted)"
-                          >
-                            <Tag class="h-3 w-3" />
-                            "{{ groupAt(vRow.index).items[0].custom_name }}"
+                        <div class="flex items-center gap-2">
+                          <span class="inline-flex min-w-0 items-center gap-1.5">
+                            <span class="truncate">{{ groupAt(vRow.index).market_hash_name }}</span>
+                            <span
+                              v-if="
+                                groupAt(vRow.index).items.length === 1 &&
+                                groupAt(vRow.index).items[0].custom_name
+                              "
+                              class="inline-flex shrink-0 items-center gap-1 font-normal text-(--ui-text-muted)"
+                            >
+                              <Tag class="h-3 w-3" />
+                              "{{ groupAt(vRow.index).items[0].custom_name }}"
+                            </span>
+                            <StatusBadge
+                              :status="groupAt(vRow.index).status"
+                              :trade-hold-expires="groupAt(vRow.index).items[0].trade_hold_expires"
+                            />
                           </span>
-                          <StatusBadge
-                            :status="groupAt(vRow.index).status"
-                            :trade-hold-expires="groupAt(vRow.index).items[0].trade_hold_expires"
-                          />
-                        </span>
+                          <span
+                            v-if="groupMarketable(groupAt(vRow.index)) && !compact"
+                            class="ms-auto flex shrink-0 items-center gap-0.5"
+                          >
+                            <a
+                              v-for="link in marketLinks(groupAt(vRow.index).market_hash_name)"
+                              :key="link.source"
+                              :href="link.url"
+                              target="_blank"
+                              :title="link.label"
+                              :aria-label="link.label"
+                              class="rounded p-1 hover:bg-(--ui-bg-accented)"
+                              @click.stop
+                            >
+                              <img :src="link.icon" alt="" class="size-4 rounded-sm" />
+                            </a>
+                          </span>
+                        </div>
                       </td>
                       <td class="px-2 py-0 align-middle tabular-nums text-(--ui-text-muted)">
                         {{ groupAt(vRow.index).items.length }}
@@ -381,17 +437,11 @@ function showResolvedData(item: InventoryItem) {
                       </td>
                       <td class="px-2 py-0 align-middle" @click.stop>
                         <UDropdownMenu
-                          v-if="groupMarketable(groupAt(vRow.index)) || debugEnabled"
+                          v-if="debugEnabled || (compact && groupMarketable(groupAt(vRow.index)))"
                           :open="openMenuId === groupAt(vRow.index).market_hash_name"
                           :items="[
-                            ...(groupMarketable(groupAt(vRow.index))
-                              ? [
-                                  {
-                                    label: 'View in Community Market',
-                                    onSelect: () =>
-                                      openOnMarket(groupAt(vRow.index).market_hash_name),
-                                  },
-                                ]
+                            ...(compact && groupMarketable(groupAt(vRow.index))
+                              ? marketMenuItems(groupAt(vRow.index).market_hash_name)
                               : []),
                             ...(debugEnabled
                               ? [
@@ -500,29 +550,16 @@ function showResolvedData(item: InventoryItem) {
                       </td>
                       <td class="px-2 py-0 align-middle" @click.stop>
                         <UDropdownMenu
-                          v-if="itemAt(vRow.index).marketable || debugEnabled"
+                          v-if="debugEnabled"
                           :items="[
-                            ...(itemAt(vRow.index).marketable
-                              ? [
-                                  {
-                                    label: 'View in Community Market',
-                                    onSelect: () =>
-                                      openOnMarket(itemAt(vRow.index).market_hash_name),
-                                  },
-                                ]
-                              : []),
-                            ...(debugEnabled
-                              ? [
-                                  {
-                                    label: 'View raw data',
-                                    onSelect: () => showRawData(itemAt(vRow.index)),
-                                  },
-                                  {
-                                    label: 'View resolved data',
-                                    onSelect: () => showResolvedData(itemAt(vRow.index)),
-                                  },
-                                ]
-                              : []),
+                            {
+                              label: 'View raw data',
+                              onSelect: () => showRawData(itemAt(vRow.index)),
+                            },
+                            {
+                              label: 'View resolved data',
+                              onSelect: () => showResolvedData(itemAt(vRow.index)),
+                            },
                           ]"
                         >
                           <UButton

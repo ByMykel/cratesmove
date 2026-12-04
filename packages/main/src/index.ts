@@ -26,7 +26,17 @@ export async function initApp(initConfig: AppInitConfig) {
         new Set(initConfig.renderer instanceof URL ? [initConfig.renderer.origin] : []),
       ),
     )
-    .init(allowExternalUrls(new Set(['https://steamcommunity.com'])));
+    .init(
+      allowExternalUrls(
+        new Set([
+          'https://steamcommunity.com',
+          'https://skinport.com',
+          'https://buff.163.com',
+          'https://csfloat.com',
+          'https://csgotrader.app',
+        ]),
+      ),
+    );
 
   await moduleRunner;
 }
