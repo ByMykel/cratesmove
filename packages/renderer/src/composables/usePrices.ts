@@ -19,13 +19,6 @@ const { priceSource, currency } = useSettings();
 
 localStorage.removeItem('cs2-prices-cache-steam');
 
-initRates();
-initForSource(priceSource.value);
-
-watch(priceSource, newSource => {
-  initForSource(newSource);
-});
-
 interface CacheEntry<T> {
   data: T;
   cachedAt: number;
@@ -211,6 +204,13 @@ function getTotalValue(items: readonly InventoryItem[]): number {
   }
   return total;
 }
+
+initRates();
+initForSource(priceSource.value);
+
+watch(priceSource, newSource => {
+  initForSource(newSource);
+});
 
 export function usePrices() {
   return {
