@@ -388,11 +388,16 @@ const slideoverVirtualizer = useVirtualizer({
             <RefreshCw v-else class="h-3.5 w-3.5" />
             {{ t('inventory.refresh') }}
           </UButton>
-          <UTooltip :text="t('common.storageUnits')" class="lg:hidden">
-            <UButton variant="ghost" color="neutral" square size="sm" @click="sidebarOpen = true">
-              <Archive class="h-4 w-4" />
-            </UButton>
-          </UTooltip>
+          <UButton
+            variant="ghost"
+            color="neutral"
+            size="sm"
+            class="gap-1.5 lg:hidden"
+            @click="sidebarOpen = true"
+          >
+            <Archive class="h-3.5 w-3.5" />
+            {{ t('common.storageUnits') }}
+          </UButton>
         </div>
       </div>
 
