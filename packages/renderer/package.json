@@ -14,7 +14,7 @@
     "@vueuse/core": "^15.1.0",
     "lucide-vue-next": "^0.577.0",
     "vue": "^3.5.47",
-    "vue-i18n": "^11.4.25",
+    "vue-i18n": "^11.4.27",
     "vue-router": "^5.6.1"
   },
   "devDependencies": {
