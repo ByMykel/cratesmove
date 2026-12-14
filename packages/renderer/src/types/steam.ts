@@ -1,4 +1,4 @@
-export type TradeStatus = 'tradable' | 'market_listed' | 'trade_hold';
+export type TradeStatus = 'tradable' | 'market_listed' | 'trade_protected';
 
 export interface Attachment {
   type: 'sticker' | 'patch' | 'keychain' | 'highlight' | 'sticker_slab';

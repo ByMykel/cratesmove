@@ -150,7 +150,7 @@ export default {
   status: {
     tradable: 'Tradable',
     market_listed: 'On Market',
-    trade_hold: 'Trade Protected',
+    trade_protected: 'Trade Protected',
     marketListedTitle:
       'This item is listed on the Steam Community Market and cannot be consumed or modified while listed.',
     tradeHoldTitle:

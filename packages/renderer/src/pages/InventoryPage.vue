@@ -55,7 +55,7 @@ const sortBy = ref<SortBy>('name');
 // Only the actionable, non-default states are worth filtering on.
 // 'tradable' is the default (attr 312 absent) and would just mean "everything
 // else" — including non-marketable collectibles — so it's not offered.
-const STATUS_ORDER: TradeStatus[] = ['market_listed', 'trade_hold'];
+const STATUS_ORDER: TradeStatus[] = ['market_listed', 'trade_protected'];
 const sidebarOpen = ref(false);
 
 const storageId = computed(() => (route.params.storageId as string | undefined) || null);

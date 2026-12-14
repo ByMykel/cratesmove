@@ -799,7 +799,7 @@ class SteamConnection implements AppModule {
    */
   #isItemMovable(item: RawInventoryItem, resolved: ResolvedItemData | null): boolean {
     // Items listed on the Market or under a trade-protection hold can't be moved
-    if (resolved && resolved.status !== 'tradable') return false;
+    if (resolved?.restriction) return false;
 
     // ★ items (quality 3, e.g. knives/gloves) are always movable
     if (item.quality === 3) return true;
@@ -1183,8 +1183,8 @@ class SteamConnection implements AppModule {
       paint_wear: item.paint_wear ?? null,
       custom_name: item.custom_name || null,
       attachments: SteamConnection.#getAttachments(item, resolved),
-      status: resolved?.status ?? 'tradable',
-      trade_hold_expires: resolved?.trade_hold_expires ?? null,
+      status: resolved?.restriction ?? 'tradable',
+      trade_hold_expires: resolved?.restriction_expires ?? null,
       _resolvedData: JSON.stringify(resolved), // Formatted resolver output for debug view
       _resolved: resolved, // Used internally for movability check, stripped before sending
     };

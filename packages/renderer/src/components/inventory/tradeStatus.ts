@@ -25,7 +25,7 @@ export function statusTitle(
   if (status === 'market_listed') {
     return t('status.marketListedTitle');
   }
-  if (status === 'trade_hold') {
+  if (status === 'trade_protected') {
     return tradeHoldExpires
       ? t('status.tradeHoldUntilTitle', { date: formatHoldExpiry(tradeHoldExpires) })
       : t('status.tradeHoldTitle');

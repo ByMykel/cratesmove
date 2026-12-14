@@ -16,10 +16,10 @@ const view = computed(() => {
       color: '#325396',
     };
   }
-  if (props.status === 'trade_hold') {
+  if (props.status === 'trade_protected') {
     return {
       icon: 'https://community.akamai.steamstatic.com/public/images/economy/protected_items_badge2.png',
-      label: statusLabel('trade_hold'),
+      label: statusLabel('trade_protected'),
       color: '#c99810',
     };
   }

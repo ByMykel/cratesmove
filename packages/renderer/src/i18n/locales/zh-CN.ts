@@ -147,7 +147,7 @@ const zhCN: typeof en = {
   status: {
     tradable: '可交易',
     market_listed: '市场上架中',
-    trade_hold: '交易保护',
+    trade_protected: '交易保护',
     marketListedTitle: '此物品正在 Steam 社区市场上架，上架期间无法使用或修改。',
     tradeHoldTitle: '此物品处于交易保护期，无法使用、修改或转移。',
     tradeHoldUntilTitle: '此物品处于交易保护期，在 {date} 之前无法使用、修改或转移',
