@@ -804,6 +804,9 @@ class SteamConnection implements AppModule {
     // Promotional music kits (origin 0 = timed drop for default music kit)
     if (resolved?.entity === 'music_kit' && item.origin === 0) return false;
 
+    // Stock weapons are non-movable
+    if (resolved?.entity === 'weapon') return false;
+
     // Unresolved items with no paint are base/stock weapons
     if (!resolved && !item.paint_index) return false;
 

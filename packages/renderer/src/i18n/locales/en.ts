@@ -122,6 +122,7 @@ export default {
     },
     entity: {
       skin: 'Skins',
+      weapon: 'Stock Weapons',
       sticker: 'Stickers',
       agent: 'Agents',
       crate: 'Cases',

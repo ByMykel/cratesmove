@@ -120,6 +120,7 @@ const zhCN: typeof en = {
     },
     entity: {
       skin: '皮肤',
+      weapon: '原版武器',
       sticker: '印花',
       agent: '探员',
       crate: '武器箱',
