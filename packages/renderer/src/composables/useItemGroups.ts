@@ -1,5 +1,5 @@
 import { computed, type Ref } from 'vue';
-import type { InventoryItem, TradeStatus } from '@/types/steam';
+import type { Attachment, InventoryItem, TradeStatus } from '@/types/steam';
 
 export interface ItemGroup {
   market_hash_name: string;
@@ -46,6 +46,7 @@ export interface UseItemGroupsOptions {
   sortBy?: Ref<SortBy>;
   getPrice?: (marketHashName: string) => number | null;
   displayName?: (marketHashName: string) => string;
+  attachmentName?: (attachment: Attachment) => string;
 }
 
 export function useItemGroups(
@@ -61,6 +62,7 @@ export function useItemGroups(
 
     let source: readonly InventoryItem[] = opts.items.value;
     const nameOf = opts.displayName ?? ((name: string) => name);
+    const attachmentNameOf = opts.attachmentName ?? ((a: Attachment) => a.name ?? '');
 
     // Text search filter
     if (query) {
@@ -68,7 +70,12 @@ export function useItemGroups(
         item =>
           item.market_hash_name.toLowerCase().includes(query) ||
           nameOf(item.market_hash_name).toLowerCase().includes(query) ||
-          (item.custom_name && item.custom_name.toLowerCase().includes(query)),
+          (item.custom_name && item.custom_name.toLowerCase().includes(query)) ||
+          item.attachments?.some(
+            a =>
+              a.name?.toLowerCase().includes(query) ||
+              attachmentNameOf(a).toLowerCase().includes(query),
+          ),
       );
     }
 

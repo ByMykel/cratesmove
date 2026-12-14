@@ -102,6 +102,15 @@ export default {
     rawItemData: 'Raw Item Data',
     resolvedItemData: 'Resolved Data (cs2-inventory-resolver)',
     parseError: 'Failed to load this item. Copy the raw data and share it so we can fix this.',
+    unknownAttachment: {
+      sticker: 'Unknown sticker #{id}',
+      patch: 'Unknown patch #{id}',
+      keychain: 'Unknown charm #{id}',
+      highlight: 'Unknown highlight charm #{id}',
+      sticker_slab: 'Unknown sticker slab #{id}',
+    },
+    unknownAttachmentHint:
+      "We don't have this one yet. Share its name and number so we can add it.",
   },
   operation: {
     retrieving: 'Retrieving items...',

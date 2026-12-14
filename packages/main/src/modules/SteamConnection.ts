@@ -75,6 +75,15 @@ interface RawInventoryItem {
   [key: string]: unknown;
 }
 
+const STICKER_DEF_INDEX = 1209;
+const CHARM_DEF_INDEX = 1355;
+const PATCH_DEF_INDEX = 4609;
+const CHARM_ATTRIBUTES = [
+  { type: 'highlight', attribute: 314 },
+  { type: 'sticker_slab', attribute: 321 },
+  { type: 'keychain', attribute: 299 },
+] as const;
+
 const OPERATION_DELAY_MS = 500;
 const OPERATION_TIMEOUT_MS = 5000;
 const INVALID_TOKEN_ERESULTS = new Set([5, 15, 35]);
@@ -1098,13 +1107,57 @@ class SteamConnection implements AppModule {
       quality: '',
       paint_wear: null,
       custom_name: null,
-      stickers: [],
+      attachments: [],
       status: 'tradable',
       trade_hold_expires: null,
       movable: false,
       _parseError: true,
       _rawData: SteamConnection.#safeStringify(item),
     };
+  }
+
+  /** Stickers and charms on weapons, or patches on agents. */
+  static #getAttachments(item: RawInventoryItem, resolved: ResolvedItemData | null) {
+    const entity = resolved?.entity;
+    if (entity !== 'skin' && entity !== 'weapon' && entity !== 'agent') return [];
+
+    // name is null when the resolver doesn't know the attachment
+    const describe = (type: string, id: number, found: ResolvedItemData | null) => {
+      const known = found?.entity === type ? found : null;
+      return {
+        type,
+        id,
+        name: known?.name ?? null,
+        image: known?.image ?? '',
+        marketable: known?.marketable ?? false,
+      };
+    };
+
+    const type = entity === 'agent' ? 'patch' : 'sticker';
+    const defIndex = entity === 'agent' ? PATCH_DEF_INDEX : STICKER_DEF_INDEX;
+    const attachments = (item.stickers ?? []).flatMap(sticker =>
+      sticker.sticker_id
+        ? [
+            describe(
+              type,
+              sticker.sticker_id,
+              resolveItem({ def_index: defIndex, stickers: [sticker] }),
+            ),
+          ]
+        : [],
+    );
+
+    const charm = CHARM_ATTRIBUTES.find(c => getAttributeUint32(item, c.attribute));
+    if (charm) {
+      attachments.push(
+        describe(
+          charm.type,
+          getAttributeUint32(item, charm.attribute)!,
+          resolveItem({ def_index: CHARM_DEF_INDEX, attribute: item.attribute }),
+        ),
+      );
+    }
+    return attachments;
   }
 
   #formatItem(item: RawInventoryItem) {
@@ -1129,7 +1182,7 @@ class SteamConnection implements AppModule {
       quality: item.quality?.toString() ?? '',
       paint_wear: item.paint_wear ?? null,
       custom_name: item.custom_name || null,
-      stickers: item.stickers || [],
+      attachments: SteamConnection.#getAttachments(item, resolved),
       status: resolved?.status ?? 'tradable',
       trade_hold_expires: resolved?.trade_hold_expires ?? null,
       _resolvedData: JSON.stringify(resolved), // Formatted resolver output for debug view

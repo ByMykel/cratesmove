@@ -9,7 +9,10 @@ import { ChevronRight, ClipboardCopy, Check, Tag, TriangleAlert } from 'lucide-v
 import { usePrices } from '@/composables/usePrices';
 import { useItemNames } from '@/composables/useItemNames';
 import { useDebugMode } from '@/composables/useDebugMode';
-import { MARKET_ICONS, LANGUAGES, useSettings, type PriceSource } from '@/composables/useSettings';
+import { useAttachmentName } from '@/composables/useAttachmentName';
+import { useMarketLinks } from '@/composables/useMarketLinks';
+import { thumb } from '@/utils/thumb';
+import ItemAttachments from './ItemAttachments.vue';
 import RawDataDialog from './RawDataDialog.vue';
 import StatusBadge from './StatusBadge.vue';
 
@@ -17,14 +20,10 @@ const { t } = useI18n();
 
 const { getPrice, formatPrice } = usePrices();
 const { displayName } = useItemNames();
+const { attachmentName } = useAttachmentName();
 
 function itemName(item: InventoryItem): string {
   return item.market_hash_name ? displayName(item.market_hash_name) : item.name;
-}
-
-function thumb(url: string, size = '62fx62f') {
-  if (!url || !url.includes('community.akamai.steamstatic.com')) return url;
-  return `${url}/${size}`;
 }
 
 const props = defineProps<{
@@ -53,6 +52,7 @@ const { groups } = useItemGroups({
   sortBy: toRef(() => props.sortBy ?? 'name'),
   getPrice,
   displayName,
+  attachmentName,
 });
 
 const expandedGroups = ref<Set<string>>(new Set());
@@ -112,38 +112,7 @@ async function copyRawData(item: InventoryItem) {
   }, 2000);
 }
 
-const { language } = useSettings();
-const marketLanguage = computed(
-  () => LANGUAGES.find(l => l.value === language.value) ?? LANGUAGES[0],
-);
-
-function marketLinks(marketHashName: string) {
-  const name = encodeURIComponent(marketHashName);
-  const { steam, skinport } = marketLanguage.value;
-  const links: { source: PriceSource; label: string; url: string }[] = [
-    {
-      source: 'steam',
-      label: t('table.viewOn', { market: 'Steam Market' }),
-      url: `https://steamcommunity.com/market/listings/730/${name}?l=${steam}`,
-    },
-    {
-      source: 'skinport',
-      label: t('table.viewOn', { market: 'Skinport' }),
-      url: `https://skinport.com${skinport}/market?search=${name}`,
-    },
-    {
-      source: 'buff163',
-      label: t('table.viewOn', { market: 'Buff163' }),
-      url: `https://buff.163.com/market/csgo#tab=selling&page_num=1&search=${name}`,
-    },
-    {
-      source: 'csfloat',
-      label: t('table.viewOn', { market: 'CSFloat' }),
-      url: `https://csfloat.com/search?market_hash_name=${name}`,
-    },
-  ];
-  return links.map(link => ({ ...link, icon: MARKET_ICONS[link.source] }));
-}
+const { marketLinks } = useMarketLinks();
 
 function marketMenuItems(marketHashName: string) {
   return marketLinks(marketHashName).map(link => ({
@@ -412,6 +381,10 @@ function showResolvedData(item: InventoryItem) {
                               <Tag class="h-3 w-3" />
                               "{{ groupAt(vRow.index).items[0].custom_name }}"
                             </span>
+                            <ItemAttachments
+                              v-if="groupAt(vRow.index).items.length === 1"
+                              :attachments="groupAt(vRow.index).items[0].attachments"
+                            />
                             <StatusBadge
                               :status="groupAt(vRow.index).status"
                               :trade-hold-expires="groupAt(vRow.index).items[0].trade_hold_expires"
@@ -552,6 +525,7 @@ function showResolvedData(item: InventoryItem) {
                             <Tag class="h-3 w-3" />
                             "{{ itemAt(vRow.index).custom_name }}"
                           </span>
+                          <ItemAttachments :attachments="itemAt(vRow.index).attachments" />
                           <StatusBadge
                             :status="itemAt(vRow.index).status"
                             :trade-hold-expires="itemAt(vRow.index).trade_hold_expires"

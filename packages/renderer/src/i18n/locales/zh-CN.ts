@@ -100,6 +100,14 @@ const zhCN: typeof en = {
     rawItemData: '物品原始数据',
     resolvedItemData: '解析数据（cs2-inventory-resolver）',
     parseError: '无法加载此物品。请复制原始数据并分享给我们，以便修复此问题。',
+    unknownAttachment: {
+      sticker: '未知印花 #{id}',
+      patch: '未知布章 #{id}',
+      keychain: '未知挂件 #{id}',
+      highlight: '未知精彩时刻挂件 #{id}',
+      sticker_slab: '未知印花板 #{id}',
+    },
+    unknownAttachmentHint: '暂无此物品的数据。请分享此名称和编号，以便我们添加。',
   },
   operation: {
     retrieving: '正在取出物品...',

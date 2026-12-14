@@ -1,5 +1,14 @@
 export type TradeStatus = 'tradable' | 'market_listed' | 'trade_hold';
 
+export interface Attachment {
+  type: 'sticker' | 'patch' | 'keychain' | 'highlight' | 'sticker_slab';
+  id: number;
+  /** Null when the item data doesn't include it. */
+  name: string | null;
+  image: string;
+  marketable: boolean;
+}
+
 export interface InventoryItem {
   id: string;
   classid: string;
@@ -21,7 +30,8 @@ export interface InventoryItem {
   quality?: string;
   paint_wear?: number;
   custom_name?: string;
-  stickers?: ReadonlyArray<{ name: string; icon_url: string }>;
+  /** Stickers, patches and charms applied to this item. */
+  attachments?: readonly Attachment[];
   _parseError?: boolean;
   _rawData?: string;
   /** JSON of the cs2-inventory-resolver output for this item (debug view). */
