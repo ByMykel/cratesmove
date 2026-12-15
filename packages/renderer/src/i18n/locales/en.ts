@@ -30,7 +30,8 @@ export default {
     via: 'via {provider}',
     pricesProvidedBy: 'Prices provided by {provider}',
     switchingAccount: 'Switching account…',
-    updateTo: 'Update to v{version}',
+    version: 'Version {version}',
+    restartToUpdate: 'Restart to update to v{version}',
   },
   login: {
     savedAccounts: 'Saved accounts',

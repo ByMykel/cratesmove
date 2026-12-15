@@ -9,8 +9,10 @@ import LanguagePicker from '@/components/layout/LanguagePicker.vue';
 import { useRoute } from 'vue-router';
 import { useSteam } from '@/composables/useSteam';
 import { useSettings } from '@/composables/useSettings';
+import { useUpdater } from '@/composables/useUpdater';
 
 const { t } = useI18n();
+const { appVersion } = useUpdater();
 
 const { savedAccounts } = useSteam();
 const { proxyMode } = useSettings();
@@ -95,6 +97,13 @@ const otherMethod = computed(() => (view.value === 'webtoken' ? 'credentials' : 
     </div>
 
     <LanguagePicker size="xs" class="absolute bottom-4 left-4" />
+
+    <span
+      v-if="appVersion"
+      class="absolute bottom-5 left-1/2 -translate-x-1/2 text-xs text-(--ui-text-dimmed)"
+    >
+      v{{ appVersion }}
+    </span>
 
     <UButton
       variant="ghost"

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Minus, Square, X } from 'lucide-vue-next';
 import { windowMinimize, windowMaximize, windowClose, platform } from '@app/preload';
+import UpdateButton from './UpdateButton.vue';
 </script>
 
 <template>
@@ -10,6 +11,7 @@ import { windowMinimize, windowMaximize, windowClose, platform } from '@app/prel
     style="-webkit-app-region: drag"
   >
     <div class="flex items-center" style="-webkit-app-region: no-drag">
+      <UpdateButton />
       <button
         class="inline-flex h-8 w-10 items-center justify-center text-(--ui-text-muted) hover:bg-(--ui-bg-elevated) hover:text-(--ui-text)"
         @click="windowMinimize()"

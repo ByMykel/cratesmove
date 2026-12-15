@@ -3,8 +3,11 @@ import { ipcMain, app } from 'electron';
 import electronUpdater, { type AppUpdater, type Logger } from 'electron-updater';
 import { broadcastToRenderers } from '../broadcastToRenderers.js';
 
+const CHECK_INTERVAL = 4 * 60 * 60 * 1000;
+
 export class AutoUpdater implements AppModule {
   readonly #logger: Logger | null;
+  #readyVersion: string | null = null;
 
   constructor({ logger = null }: { logger?: Logger | null | undefined } = {}) {
     this.#logger = logger;
@@ -13,7 +16,8 @@ export class AutoUpdater implements AppModule {
   enable(): void {
     this.#registerIpcHandlers();
     this.#registerUpdaterEvents();
-    this.#checkOnStartup();
+    void this.#check();
+    setInterval(() => void this.#check(), CHECK_INTERVAL);
   }
 
   #getAutoUpdater(): AppUpdater {
@@ -23,21 +27,17 @@ export class AutoUpdater implements AppModule {
     return autoUpdater;
   }
 
+  #setReadyVersion(version: string | null) {
+    this.#readyVersion = version;
+    broadcastToRenderers('app:update-ready', version);
+  }
+
   #registerIpcHandlers() {
     ipcMain.handle('app:get-version', () => app.getVersion());
-
-    ipcMain.handle('app:check-for-updates', async () => {
-      try {
-        await this.#getAutoUpdater().checkForUpdates();
-      } catch (error) {
-        if (error instanceof Error && error.message.includes('No published versions')) {
-          return null;
-        }
-        throw error;
-      }
-    });
-
+    // The update can be ready before the window listens, so it asks too.
+    ipcMain.handle('app:get-ready-update', () => this.#readyVersion);
     ipcMain.handle('app:install-update', () => {
+      if (!app.isPackaged) return this.#setReadyVersion(null);
       this.#getAutoUpdater().quitAndInstall();
     });
   }
@@ -53,34 +53,21 @@ export class AutoUpdater implements AppModule {
       updater.channel = import.meta.env.VITE_DISTRIBUTION_CHANNEL;
     }
 
-    updater.on('update-available', info => {
-      broadcastToRenderers('app:update-available', { version: info.version });
-    });
-
-    updater.on('update-not-available', () => {
-      broadcastToRenderers('app:update-not-available', {});
-    });
-
-    updater.on('download-progress', progress => {
-      broadcastToRenderers('app:update-progress', { percent: progress.percent });
-    });
-
-    updater.on('update-downloaded', info => {
-      broadcastToRenderers('app:update-downloaded', { version: info.version });
-    });
-
-    updater.on('error', error => {
-      broadcastToRenderers('app:update-error', { message: error.message });
-    });
+    updater.on('update-downloaded', info => this.#setReadyVersion(info.version));
   }
 
-  async #checkOnStartup() {
+  async #check() {
+    // A downloaded update waits for a restart, checking again would download it again.
+    if (this.#readyVersion) return;
+    if (!app.isPackaged) {
+      // Updates can't run in development, so one is faked to show the update button.
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      return this.#setReadyVersion('99.0.0');
+    }
     try {
       await this.#getAutoUpdater().checkForUpdates();
     } catch (error) {
-      if (error instanceof Error && !error.message.includes('No published versions')) {
-        broadcastToRenderers('app:update-error', { message: error.message });
-      }
+      this.#logger?.error(error);
     }
   }
 }

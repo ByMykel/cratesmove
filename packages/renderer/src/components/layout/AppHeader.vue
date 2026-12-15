@@ -4,7 +4,9 @@ import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useSteam } from '@/composables/useSteam';
 import { useUpdater } from '@/composables/useUpdater';
-import { Package, ChevronDown, Download, Loader2 } from 'lucide-vue-next';
+import { Package, ChevronDown } from 'lucide-vue-next';
+import { platform } from '@app/preload';
+import UpdateButton from '@/components/layout/UpdateButton.vue';
 import { useTheme } from '@/composables/useTheme';
 import {
   useSettings,
@@ -19,8 +21,7 @@ import ProxyDialog from '@/components/layout/ProxyDialog.vue';
 const { t } = useI18n();
 
 const { userInfo, savedAccounts, logout, disconnect, switchAccount, switchingAccount } = useSteam();
-const { updateDownloaded, updateVersion, downloadProgress, updateAvailable, installUpdate } =
-  useUpdater();
+const { appVersion } = useUpdater();
 const { preference, resolvedTheme } = useTheme();
 const { priceSource, currency, language } = useSettings();
 const router = useRouter();
@@ -49,10 +50,6 @@ interface DropdownItem {
 }
 
 const iconUi = { itemLeadingIcon: 'size-4', itemLeadingAvatar: 'rounded-lg' };
-
-const isDownloading = computed(
-  () => updateAvailable.value && !updateDownloaded.value && downloadProgress.value > 0,
-);
 
 const activeSource = computed(
   () => PRICE_SOURCES.find(s => s.value === priceSource.value) ?? PRICE_SOURCES[0],
@@ -174,6 +171,16 @@ const dropdownItems = computed(() => {
     },
   ]);
 
+  items.push([
+    {
+      type: 'label',
+      label: t('header.version', { version: appVersion.value }),
+      icon: 'i-lucide-info',
+      // Labels are bold by default, this one reads like the items around it.
+      ui: { ...iconUi, label: 'font-normal text-default' },
+    },
+  ]);
+
   // Sign out group
   items.push([
     {
@@ -197,20 +204,8 @@ const dropdownItems = computed(() => {
     </div>
 
     <div class="flex items-center gap-2">
-      <UButton
-        v-if="updateDownloaded"
-        variant="soft"
-        size="xs"
-        class="gap-1.5"
-        @click="installUpdate()"
-      >
-        <Download class="h-3.5 w-3.5" />
-        {{ t('header.updateTo', { version: updateVersion }) }}
-      </UButton>
-      <UButton v-else-if="isDownloading" variant="soft" size="xs" class="gap-1.5" disabled>
-        <Loader2 class="h-3.5 w-3.5 animate-spin" />
-        {{ downloadProgress }}%
-      </UButton>
+      <!-- Windows shows it in the title bar. -->
+      <UpdateButton v-if="platform !== 'win32'" />
 
       <template v-if="userInfo">
         <UDropdownMenu :items="sourceItems" :ui="{ item: 'items-center', content: 'min-w-52' }">

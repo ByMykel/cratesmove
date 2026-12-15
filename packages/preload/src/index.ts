@@ -77,8 +77,8 @@ function getAppVersion(): Promise<string> {
   return ipcRenderer.invoke('app:get-version');
 }
 
-function checkForUpdates() {
-  return ipcRenderer.invoke('app:check-for-updates');
+function getReadyUpdate(): Promise<string | null> {
+  return ipcRenderer.invoke('app:get-ready-update');
 }
 
 function installUpdate() {
@@ -161,7 +161,7 @@ export {
   steamRemoveAccount,
   onSteamEvent,
   getAppVersion,
-  checkForUpdates,
+  getReadyUpdate,
   installUpdate,
   getProxySettings,
   setProxySettings,

@@ -32,7 +32,8 @@ const zhCN: typeof en = {
     via: '数据来自 {provider}',
     pricesProvidedBy: '价格数据由 {provider} 提供',
     switchingAccount: '正在切换账户…',
-    updateTo: '更新到 v{version}',
+    version: '版本 {version}',
+    restartToUpdate: '重启以更新到 v{version}',
   },
   login: {
     savedAccounts: '已保存的账户',
