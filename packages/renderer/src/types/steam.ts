@@ -5,8 +5,17 @@ export interface Attachment {
   id: number;
   /** Null when the item data doesn't include it. */
   name: string | null;
+  /** `name` in the selected language. */
+  display_name: string | null;
   image: string;
   marketable: boolean;
+}
+
+export interface Rarity {
+  id: string;
+  name: string;
+  display_name: string;
+  color: string;
 }
 
 export interface InventoryItem {
@@ -14,6 +23,8 @@ export interface InventoryItem {
   classid: string;
   instanceid: string;
   name: string;
+  /** `name` in the selected language. */
+  display_name: string;
   market_hash_name: string;
   image: string;
   tradable: boolean;
@@ -25,7 +36,7 @@ export interface InventoryItem {
   trade_hold_expires: string | null;
   def_index: number;
   paint_index?: number;
-  rarity: { id: string; name: string; color: string } | null;
+  rarity: Rarity | null;
   entity: string | null;
   quality?: string;
   paint_wear?: number;

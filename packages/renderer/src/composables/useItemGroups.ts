@@ -1,10 +1,10 @@
 import { computed, type Ref } from 'vue';
-import type { Attachment, InventoryItem, TradeStatus } from '@/types/steam';
+import type { Attachment, InventoryItem, Rarity, TradeStatus } from '@/types/steam';
 
 export interface ItemGroup {
   market_hash_name: string;
   image: string;
-  rarity: { id: string; name: string; color: string } | null;
+  rarity: Rarity | null;
   movable: boolean;
   /** Shared trade status, or 'mixed' when the group's items differ. */
   status: TradeStatus | 'mixed';
@@ -45,7 +45,6 @@ export interface UseItemGroupsOptions {
   statusFilter?: Ref<TradeStatus[]>;
   sortBy?: Ref<SortBy>;
   getPrice?: (marketHashName: string) => number | null;
-  displayName?: (marketHashName: string) => string;
   attachmentName?: (attachment: Attachment) => string;
 }
 
@@ -61,7 +60,6 @@ export function useItemGroups(
     const query = opts.search?.value?.toLowerCase().trim() ?? '';
 
     let source: readonly InventoryItem[] = opts.items.value;
-    const nameOf = opts.displayName ?? ((name: string) => name);
     const attachmentNameOf = opts.attachmentName ?? ((a: Attachment) => a.name ?? '');
 
     // Text search filter
@@ -69,7 +67,7 @@ export function useItemGroups(
       source = source.filter(
         item =>
           item.market_hash_name.toLowerCase().includes(query) ||
-          nameOf(item.market_hash_name).toLowerCase().includes(query) ||
+          item.display_name.toLowerCase().includes(query) ||
           (item.custom_name && item.custom_name.toLowerCase().includes(query)) ||
           item.attachments?.some(
             a =>
@@ -148,7 +146,7 @@ export function useItemGroups(
           if (diff !== 0) return diff;
         }
 
-        return nameOf(a.market_hash_name).localeCompare(nameOf(b.market_hash_name));
+        return a.items[0].display_name.localeCompare(b.items[0].display_name);
       });
   });
 

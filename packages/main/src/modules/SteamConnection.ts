@@ -9,7 +9,7 @@ import SteamUser from 'steam-user';
 import GlobalOffensive from 'globaloffensive';
 import { LoginSession, EAuthTokenPlatformType, EAuthSessionGuardType } from 'steam-session';
 
-import { resolveItem, getAttributeUint32, type ResolvedItemData } from 'cs2-inventory-resolver';
+import { resolveItem, readAttribute, type Language, type ResolvedItem } from 'cs2-inventory-resolver';
 
 interface ProxySettings {
   mode: 'none' | 'custom';
@@ -64,8 +64,6 @@ interface RawInventoryItem {
   origin?: number;
   rarity?: number;
   custom_name?: string;
-  market_hash_name?: string;
-  icon_url?: string;
   casket_id?: string;
   casket_contained_item_count?: number;
   stickers?: { sticker_id?: number }[];
@@ -75,21 +73,13 @@ interface RawInventoryItem {
   [key: string]: unknown;
 }
 
-const STICKER_DEF_INDEX = 1209;
-const CHARM_DEF_INDEX = 1355;
-const PATCH_DEF_INDEX = 4609;
-const CHARM_ATTRIBUTES = [
-  { type: 'highlight', attribute: 314 },
-  { type: 'sticker_slab', attribute: 321 },
-  { type: 'keychain', attribute: 299 },
-] as const;
-
 const OPERATION_DELAY_MS = 500;
 const OPERATION_TIMEOUT_MS = 5000;
 const INVALID_TOKEN_ERESULTS = new Set([5, 15, 35]);
 const DEFAULT_PROXY: ProxySettings = { mode: 'none', type: 'http', url: '' };
 
 class SteamConnection implements AppModule {
+  #language: Language = 'en';
   #steamUser: SteamUser;
   #csgo: GlobalOffensive;
   #loginSession: LoginSession | null = null;
@@ -134,6 +124,9 @@ class SteamConnection implements AppModule {
     ipcMain.handle('steam:get-saved-accounts', () => this.#getSavedAccounts());
     ipcMain.handle('steam:switch-account', (_e, steamId: string) => this.#switchAccount(steamId));
     ipcMain.handle('steam:remove-account', (_e, steamId: string) => this.#removeAccount(steamId));
+    ipcMain.handle('steam:set-language', (_e, language: Language) => {
+      this.#language = language;
+    });
     ipcMain.handle('steam:get-inventory', () => this.#getInventory());
     ipcMain.handle('steam:get-storage-units', () => this.#getStorageUnits());
     ipcMain.handle('steam:inspect-storage', (_e, id: string) => this.#inspectStorage(id));
@@ -771,55 +764,20 @@ class SteamConnection implements AppModule {
       if (item.def_index === 1201) continue; // Storage units
       if (item.casket_id) continue; // Items inside a storage unit
       if (SteamConnection.#EXCLUDED_IDS.has(String(item.id))) continue; // Known system items
-      if (getAttributeUint32(item, 277) === 1) continue; // Free reward items
+      if (readAttribute(item, 277) === 1) continue; // Free reward items
 
       try {
-        const { _resolved, ...formatted } = this.#formatItem(item);
-
-        if (!formatted.market_hash_name) {
-          result.push(SteamConnection.#createErrorItem(item));
-          continue;
-        }
-
-        result.push({
-          ...formatted,
-          movable: this.#isItemMovable(item, _resolved),
-          _rawData: SteamConnection.#safeStringify(item),
-        });
+        const resolved = resolveItem(item, { language: this.#language });
+        result.push(
+          resolved
+            ? { ...SteamConnection.#formatItem(item, resolved), movable: resolved.movable }
+            : SteamConnection.#createErrorItem(item),
+        );
       } catch {
         result.push(SteamConnection.#createErrorItem(item));
       }
     }
     return result;
-  }
-
-  /**
-   * Determines if an item can be moved to/from a storage unit.
-   * Based on casemove's itemProcessorCanBeMoved logic.
-   */
-  #isItemMovable(item: RawInventoryItem, resolved: ResolvedItemData | null): boolean {
-    // Items listed on the Market or under a trade-protection hold can't be moved
-    if (resolved?.restriction) return false;
-
-    // ★ items (quality 3, e.g. knives/gloves) are always movable
-    if (item.quality === 3) return true;
-
-    // Non-marketable collectibles (coins, service medals) are non-movable
-    if (resolved?.entity === 'collectible' && !resolved.marketable) return false;
-
-    // Non-marketable pets (e.g. default Pet Chick) are non-movable
-    if (resolved?.entity === 'pet' && !resolved.marketable) return false;
-
-    // Promotional music kits (origin 0 = timed drop for default music kit)
-    if (resolved?.entity === 'music_kit' && item.origin === 0) return false;
-
-    // Stock weapons are non-movable
-    if (resolved?.entity === 'weapon') return false;
-
-    // Unresolved items with no paint are base/stock weapons
-    if (!resolved && !item.paint_index) return false;
-
-    return true;
   }
 
   #getStorageUnits() {
@@ -853,14 +811,10 @@ class SteamConnection implements AppModule {
         resolve(
           (items || []).map((item: RawInventoryItem) => {
             try {
-              const { _resolved, ...formatted } = this.#formatItem(item);
-              if (!formatted.market_hash_name) {
-                return SteamConnection.#createErrorItem(item);
-              }
-              return {
-                ...formatted,
-                _rawData: SteamConnection.#safeStringify(item),
-              };
+              const resolved = resolveItem(item, { language: this.#language });
+              return resolved
+                ? SteamConnection.#formatItem(item, resolved)
+                : SteamConnection.#createErrorItem(item);
             } catch {
               return SteamConnection.#createErrorItem(item);
             }
@@ -1096,6 +1050,7 @@ class SteamConnection implements AppModule {
       classid: '',
       instanceid: '',
       name: '',
+      display_name: '',
       market_hash_name: '',
       image: '',
       tradable: false,
@@ -1116,77 +1071,36 @@ class SteamConnection implements AppModule {
     };
   }
 
-  /** Stickers and charms on weapons, or patches on agents. */
-  static #getAttachments(item: RawInventoryItem, resolved: ResolvedItemData | null) {
-    const entity = resolved?.entity;
-    if (entity !== 'skin' && entity !== 'weapon' && entity !== 'agent') return [];
-
-    // name is null when the resolver doesn't know the attachment
-    const describe = (type: string, id: number, found: ResolvedItemData | null) => {
-      const known = found?.entity === type ? found : null;
-      return {
-        type,
-        id,
-        name: known?.name ?? null,
-        image: known?.image ?? '',
-        marketable: known?.marketable ?? false,
-      };
-    };
-
-    const type = entity === 'agent' ? 'patch' : 'sticker';
-    const defIndex = entity === 'agent' ? PATCH_DEF_INDEX : STICKER_DEF_INDEX;
-    const attachments = (item.stickers ?? []).flatMap(sticker =>
-      sticker.sticker_id
-        ? [
-            describe(
-              type,
-              sticker.sticker_id,
-              resolveItem({ def_index: defIndex, stickers: [sticker] }),
-            ),
-          ]
-        : [],
-    );
-
-    const charm = CHARM_ATTRIBUTES.find(c => getAttributeUint32(item, c.attribute));
-    if (charm) {
-      attachments.push(
-        describe(
-          charm.type,
-          getAttributeUint32(item, charm.attribute)!,
-          resolveItem({ def_index: CHARM_DEF_INDEX, attribute: item.attribute }),
-        ),
-      );
-    }
-    return attachments;
-  }
-
-  #formatItem(item: RawInventoryItem) {
-    const defIndex = item.def_index ?? 0;
-    const paintIndex = item.paint_index ?? 0;
-
-    const resolved = resolveItem(item);
-
+  static #formatItem(item: RawInventoryItem, resolved: ResolvedItem) {
     return {
       id: String(item.id),
       classid: String(item.classid ?? ''),
       instanceid: String(item.instanceid ?? ''),
-      name: resolved?.name || item.market_hash_name || item.custom_name || `Item #${defIndex}`,
-      market_hash_name: resolved?.name || item.market_hash_name || '',
-      image: resolved?.image || item.icon_url || '',
+      name: resolved.name,
+      display_name: resolved.display_name,
+      market_hash_name: resolved.name,
+      image: resolved.image,
       tradable: item.tradable ?? false,
-      marketable: resolved?.marketable ?? false,
-      def_index: defIndex,
-      paint_index: paintIndex,
-      rarity: resolved?.rarity ?? null,
-      entity: resolved?.entity ?? null,
+      marketable: resolved.marketable,
+      def_index: item.def_index,
+      paint_index: item.paint_index ?? 0,
+      rarity: resolved.rarity,
+      entity: resolved.entity,
       quality: item.quality?.toString() ?? '',
       paint_wear: item.paint_wear ?? null,
       custom_name: item.custom_name || null,
-      attachments: SteamConnection.#getAttachments(item, resolved),
-      status: resolved?.restriction ?? 'tradable',
-      trade_hold_expires: resolved?.restriction_expires ?? null,
-      _resolvedData: JSON.stringify(resolved), // Formatted resolver output for debug view
-      _resolved: resolved, // Used internally for movability check, stripped before sending
+      attachments: resolved.attachments.map(a => ({
+        type: a.entity,
+        id: a.id,
+        name: a.name,
+        display_name: a.display_name,
+        image: a.image ?? '',
+        marketable: a.marketable,
+      })),
+      status: resolved.restriction ?? 'tradable',
+      trade_hold_expires: resolved.restriction_expires,
+      _resolvedData: JSON.stringify(resolved), // Resolver output for the debug view
+      _rawData: SteamConnection.#safeStringify(item),
     };
   }
 

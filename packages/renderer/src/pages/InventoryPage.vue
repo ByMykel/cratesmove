@@ -130,8 +130,7 @@ const availableRarities = computed(() => {
   return [...visible]
     .map(name => all.get(name))
     .filter(rarity => rarity != null)
-    .sort((a, b) => rarityRank(a) - rarityRank(b) || a.name.localeCompare(b.name))
-    .map(rarity => ({ name: rarity.name, color: rarity.color }));
+    .sort((a, b) => rarityRank(a) - rarityRank(b) || a.name.localeCompare(b.name));
 });
 
 const availableEntities = computed(() => {

@@ -1,5 +1,6 @@
-import { ref, computed, readonly } from 'vue';
+import { ref, computed, readonly, watch } from 'vue';
 import {
+  steamSetLanguage,
   steamGetInventory,
   steamGetStorageUnits,
   steamInspectStorage,
@@ -10,6 +11,7 @@ import {
   onSteamEvent,
 } from '@app/preload';
 import type { InventoryItem, StorageUnit, NormalizedItem, OperationProgress } from '@/types/steam';
+import { useSettings } from '@/composables/useSettings';
 
 const items = ref<Map<string, NormalizedItem>>(new Map());
 const storageUnits = ref<Map<string, StorageUnit>>(new Map());
@@ -146,6 +148,19 @@ function getStorageContents(storageId: string): NormalizedItem[] {
 }
 
 let accountGeneration = 0;
+
+// Names come resolved in one language, so a change reloads what is already loaded.
+const { language } = useSettings();
+steamSetLanguage(language.value);
+watch(language, async value => {
+  await steamSetLanguage(value);
+  if (items.value.size === 0) return;
+  const openStorages = new Set<string>();
+  for (const item of items.value.values()) {
+    if (item.location.type === 'storage') openStorages.add(item.location.storageId);
+  }
+  await Promise.all([fetchInventory(), ...[...openStorages].map(inspectStorage)]);
+});
 
 function reset() {
   accountGeneration++;

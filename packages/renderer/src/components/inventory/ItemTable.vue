@@ -7,7 +7,6 @@ import type { InventoryItem, TradeStatus } from '@/types/steam';
 import { useItemGroups, type ItemGroup, type SortBy } from '@/composables/useItemGroups';
 import { ChevronRight, ClipboardCopy, Check, Tag, TriangleAlert } from 'lucide-vue-next';
 import { usePrices } from '@/composables/usePrices';
-import { useItemNames } from '@/composables/useItemNames';
 import { useDebugMode } from '@/composables/useDebugMode';
 import { useAttachmentName } from '@/composables/useAttachmentName';
 import { useMarketLinks } from '@/composables/useMarketLinks';
@@ -19,12 +18,8 @@ import StatusBadge from './StatusBadge.vue';
 const { t } = useI18n();
 
 const { getPrice, formatPrice } = usePrices();
-const { displayName } = useItemNames();
 const { attachmentName } = useAttachmentName();
 
-function itemName(item: InventoryItem): string {
-  return item.market_hash_name ? displayName(item.market_hash_name) : item.name;
-}
 
 const props = defineProps<{
   items: readonly InventoryItem[];
@@ -51,7 +46,6 @@ const { groups } = useItemGroups({
   statusFilter: toRef(() => props.statusFilter ?? []),
   sortBy: toRef(() => props.sortBy ?? 'name'),
   getPrice,
-  displayName,
   attachmentName,
 });
 
@@ -359,7 +353,7 @@ function showResolvedData(item: InventoryItem) {
                         <div class="flex items-center justify-center">
                           <img
                             :src="thumb(groupAt(vRow.index).image)"
-                            :alt="displayName(groupAt(vRow.index).market_hash_name)"
+                            :alt="groupAt(vRow.index).items[0].display_name"
                             class="h-8 w-auto object-contain"
                             loading="lazy"
                           />
@@ -369,7 +363,7 @@ function showResolvedData(item: InventoryItem) {
                         <div class="flex items-center gap-2">
                           <span class="inline-flex min-w-0 items-center gap-1.5">
                             <span class="truncate">{{
-                              displayName(groupAt(vRow.index).market_hash_name)
+                              groupAt(vRow.index).items[0].display_name
                             }}</span>
                             <span
                               v-if="
@@ -501,7 +495,7 @@ function showResolvedData(item: InventoryItem) {
                         <div class="flex items-center justify-center">
                           <img
                             :src="thumb(itemAt(vRow.index).image)"
-                            :alt="itemName(itemAt(vRow.index))"
+                            :alt="itemAt(vRow.index).display_name"
                             class="h-6 w-auto object-contain"
                             loading="lazy"
                           />
@@ -510,7 +504,7 @@ function showResolvedData(item: InventoryItem) {
                       <td class="px-2 py-0 align-middle text-xs text-(--ui-text-muted)">
                         <span class="inline-flex items-center gap-1.5">
                           <span class="truncate">
-                            {{ itemName(itemAt(vRow.index)) }}
+                            {{ itemAt(vRow.index).display_name }}
                             <span
                               v-if="itemAt(vRow.index).paint_wear != null"
                               class="ml-1 opacity-60"

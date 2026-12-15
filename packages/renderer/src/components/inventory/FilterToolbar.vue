@@ -2,13 +2,12 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { SortBy } from '@/composables/useItemGroups';
-import type { TradeStatus } from '@/types/steam';
-import { useItemNames } from '@/composables/useItemNames';
+import type { Rarity, TradeStatus } from '@/types/steam';
 import { statusLabel } from './tradeStatus';
 
 const props = withDefaults(
   defineProps<{
-    rarities: { name: string; color: string }[];
+    rarities: Rarity[];
     entities: string[];
     statuses?: TradeStatus[];
   }>(),
@@ -22,7 +21,6 @@ const statusFilter = defineModel<TradeStatus[]>('statusFilter', { default: () =>
 const sortBy = defineModel<SortBy>('sortBy', { required: true });
 
 const { t, te } = useI18n();
-const { displayName } = useItemNames();
 
 const SORT_VALUES: SortBy[] = ['name', 'price-asc', 'price-desc', 'rarity-asc', 'rarity-desc'];
 
@@ -53,7 +51,7 @@ const typeItems = computed(() =>
 
 const rarityItems = computed(() =>
   props.rarities.map(rarity => ({
-    label: displayName(rarity.name),
+    label: rarity.display_name,
     type: 'checkbox' as const,
     slot: 'rarity' as const,
     color: rarity.color,
