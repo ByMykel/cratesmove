@@ -14,9 +14,7 @@
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://raw.githubusercontent.com/ByMykel/cratesmove/main/docs/screenshot.png">
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="fonts/jetbrains-mono.css">
 
   <style>
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -301,6 +299,7 @@
     .foot a { color: var(--fg-2); }
     .foot a:hover { color: var(--fg); text-decoration: underline; }
     .foot .fl { display: flex; gap: 18px; }
+    .legal { flex-basis: 100%; max-width: 90ch; font-size: 12px; line-height: 1.6; color: var(--fg-3); }
 
     /* ─── responsive ─── */
     @media (max-width: 720px) {
@@ -424,7 +423,7 @@
         </a>
         <a class="dl" data-platform="linux" href="https://github.com/ByMykel/cratesmove/releases/latest">
           <span class="os"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.581 19.049c-.55-.446-.336-1.431-.907-1.917.553-3.365-.997-6.331-2.845-8.232-1.551-1.595-1.051-3.147-1.051-4.49 0-2.146-.881-4.41-3.55-4.41-2.853 0-3.635 2.38-3.663 3.738-.068 3.262.659 4.11-1.25 6.484-2.246 2.793-2.577 5.579-2.07 7.057a2.924 2.924 0 0 1-.455 1.77c-.407.564-.67 1.205-.088 1.874.481.553 1.237.624 1.85.399.667-.245 1.561-.665 2.467-.472.674.143 1.06.478 1.581.742.853.432 1.807.161 2.392-.457.584-.618.586-1.48-.066-2.097-.206-.196-1.167-.487-1.167-.487-.37-.12-.632-.485-.654-.867-.067-1.16.461-2.272.86-2.85.277-.399.655-.563 1.065-.553 1.165.03 2.384.678 3.168.344.545-.233.704-.655.776-1.033.103-.54.07-.858-.241-1.312-.175-.255-.762-.605-.915-1.017-.257-.692-.03-1.453.148-2.131.105-.397.313-1.126.057-1.56-.235-.397-.669-.36-.938-.127a10.57 10.57 0 0 0-.904.866c-.136.155-.256.3-.397.468-1.267-.302-2.7-.396-3.97-.09-.187-.199-.404-.42-.615-.64a7.014 7.014 0 0 0-.881-.758c-.267-.183-.63-.17-.836.16-.175.28-.136.658-.007.997.184.483.437.967.227 1.553-.13.36-.393.754-.553 1.074-.147.294-.215.537-.081.858.118.282.383.534.622.64.826.368 1.94-.22 3.136-.21.405.004.824.076 1.204.267.315.157.47.383.657.697.353.588.804 1.86.803 2.965-.001.47-.205.79-.532.934 0 0-.936.282-1.14.474-.648.608-.656 1.478-.072 2.096.584.618 1.538.891 2.392.457.52-.264.907-.599 1.581-.742.906-.193 1.8.227 2.467.472.613.225 1.369.154 1.85-.399.582-.669.319-1.31-.088-1.874z"/></svg>linux</span>
-          <span class="ext">.AppImage</span>
+          <span class="ext">.deb</span>
           <span class="size" data-size></span>
           <span class="get">download ↓</span>
         </a>
@@ -441,7 +440,9 @@
         <a href="https://github.com/ByMykel/cratesmove" target="_blank" rel="noopener">source</a>
         <a href="https://github.com/ByMykel/cratesmove/releases" target="_blank" rel="noopener">releases</a>
         <a href="https://github.com/ByMykel/cratesmove/issues" target="_blank" rel="noopener">issues</a>
+        <a href="https://bymykel.com/privacy/">privacy</a>
       </span>
+      <p class="legal">Not affiliated with Valve or Steam. Steam and Counter-Strike are trademarks of Valve Corporation. All game content, including names, images and data, belongs to Valve or its respective owners.</p>
     </div>
   </footer>
 
@@ -525,7 +526,7 @@
       const pick = {
         windows: a => a.name.endsWith('.exe'),
         mac:     a => a.name.endsWith('.dmg'),
-        linux:   a => a.name.endsWith('.AppImage'),
+        linux:   a => a.name.endsWith('.deb'),
       };
 
       document.querySelectorAll('.dl').forEach(row => {

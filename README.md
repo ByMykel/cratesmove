@@ -30,3 +30,7 @@ Get the latest version for Windows, macOS or Linux from the [releases page](http
 ## Acknowledgements
 
 Inspired by [casemove](https://github.com/nombersDev/casemove), which is no longer maintained.
+
+## License
+
+[MIT](LICENSE). Not affiliated with Valve or Steam. Steam and Counter-Strike are trademarks of Valve Corporation. All game content, including names, images and data, belongs to Valve or its respective owners.
