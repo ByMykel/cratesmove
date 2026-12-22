@@ -2,7 +2,7 @@ import { ref, readonly } from 'vue';
 import { getAppVersion, getReadyUpdate, installUpdate, onSteamEvent } from '@app/preload';
 
 const appVersion = ref('');
-/** The version downloaded and waiting for a restart. */
+/** The version waiting for a restart, or for a manual download on macOS. */
 const updateVersion = ref<string | null>(null);
 
 let listenersRegistered = false;

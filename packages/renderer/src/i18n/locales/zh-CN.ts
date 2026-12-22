@@ -34,6 +34,7 @@ const zhCN: typeof en = {
     switchingAccount: '正在切换账户…',
     version: '版本 {version}',
     restartToUpdate: '重启以更新到 v{version}',
+    downloadUpdate: '下载 v{version}',
   },
   login: {
     savedAccounts: '已保存的账户',

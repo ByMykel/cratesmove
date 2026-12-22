@@ -32,6 +32,7 @@ export default {
     switchingAccount: 'Switching account…',
     version: 'Version {version}',
     restartToUpdate: 'Restart to update to v{version}',
+    downloadUpdate: 'Download v{version}',
   },
   login: {
     savedAccounts: 'Saved accounts',
