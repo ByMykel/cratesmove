@@ -45,6 +45,7 @@ const zhCN: typeof en = {
     credentialsHint: '在此设备上保持登录',
     proxyEnabled: '代理已启用',
     configureProxy: '配置代理',
+    disclaimer: '本应用与 Valve 及 Steam 无关联',
     username: '用户名',
     password: '密码',
     signIn: '登录',

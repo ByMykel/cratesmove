@@ -94,6 +94,8 @@ const otherMethod = computed(() => (view.value === 'webtoken' ? 'credentials' : 
           </div>
         </div>
       </UCard>
+
+      <p class="text-center text-xs text-(--ui-text-dimmed)">{{ t('login.disclaimer') }}</p>
     </div>
 
     <LanguagePicker size="xs" class="absolute bottom-4 left-4" />

@@ -43,6 +43,7 @@ export default {
     credentialsHint: 'Stays signed in on this device',
     proxyEnabled: 'Proxy enabled',
     configureProxy: 'Configure proxy',
+    disclaimer: 'Not affiliated with Valve or Steam',
     username: 'Username',
     password: 'Password',
     signIn: 'Sign In',
