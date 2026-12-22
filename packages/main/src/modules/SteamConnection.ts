@@ -4,7 +4,7 @@ import { ipcMain, safeStorage, app } from 'electron';
 import { broadcastToRenderers } from '../broadcastToRenderers.js';
 import { debugLog } from '../debugLog.js';
 import { join } from 'node:path';
-import { readFile, writeFile, unlink, mkdir, access } from 'node:fs/promises';
+import { readFile, writeFile, unlink, mkdir, access, rm } from 'node:fs/promises';
 import SteamUser from 'steam-user';
 import GlobalOffensive from 'globaloffensive';
 import { LoginSession, EAuthTokenPlatformType, EAuthSessionGuardType } from 'steam-session';
@@ -89,6 +89,7 @@ class SteamConnection implements AppModule {
   #sessionPersistent = true;
   #inventoryUpdateTimer: ReturnType<typeof setTimeout> | null = null;
   #proxySettings: ProxySettings = { ...DEFAULT_PROXY };
+  #proxyReady: Promise<void> = Promise.resolve();
 
   constructor() {
     this.#steamUser = new SteamUser();
@@ -98,8 +99,9 @@ class SteamConnection implements AppModule {
   enable({ app: electronApp }: ModuleContext): void {
     this.#registerIpcHandlers();
     this.#registerSteamEvents();
-    this.#loadProxySettings().then(settings => {
-      this.#proxySettings = settings;
+    // safeStorage only works once the app is ready
+    this.#proxyReady = electronApp.whenReady().then(async () => {
+      this.#proxySettings = await this.#loadProxySettings();
       this.#applySteamUserProxy();
     });
 
@@ -141,7 +143,10 @@ class SteamConnection implements AppModule {
     ipcMain.handle('steam:cancel-operation', () => {
       this.#operationCancelled = true;
     });
-    ipcMain.handle('app:get-proxy', () => this.#proxySettings);
+    ipcMain.handle('app:get-proxy', async () => {
+      await this.#proxyReady;
+      return this.#proxySettings;
+    });
     ipcMain.handle('app:set-proxy', (_e, settings: ProxySettings) =>
       this.#setProxySettings(settings),
     );
@@ -270,20 +275,55 @@ class SteamConnection implements AppModule {
   // --- Proxy settings ---
 
   #getProxyPath(): string {
+    return join(app.getPath('userData'), 'proxy.enc');
+  }
+
+  // Versions up to 0.17.0 saved the proxy as plain text
+  #getLegacyProxyPath(): string {
     return join(app.getPath('userData'), 'proxy.json');
   }
 
   async #loadProxySettings(): Promise<ProxySettings> {
     try {
-      const data = await readFile(this.#getProxyPath(), 'utf-8');
-      return JSON.parse(data);
+      const encrypted = await readFile(this.#getProxyPath());
+      return JSON.parse(safeStorage.decryptString(encrypted));
+    } catch (err: unknown) {
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
+        console.error('Failed to read proxy settings:', err instanceof Error ? err.message : err);
+      }
+    }
+
+    try {
+      const settings: ProxySettings = JSON.parse(
+        await readFile(this.#getLegacyProxyPath(), 'utf-8'),
+      );
+      // Without secure storage the old file stays, so the proxy keeps working
+      if (safeStorage.isEncryptionAvailable()) await this.#saveProxySettings(settings);
+      return settings;
     } catch {
       return { ...DEFAULT_PROXY };
     }
   }
 
   async #saveProxySettings(settings: ProxySettings): Promise<void> {
-    await writeFile(this.#getProxyPath(), JSON.stringify(settings, null, 2), 'utf-8');
+    try {
+      if (safeStorage.isEncryptionAvailable()) {
+        const encrypted = safeStorage.encryptString(JSON.stringify(settings));
+        await writeFile(this.#getProxyPath(), encrypted);
+      } else {
+        await rm(this.#getProxyPath(), { force: true });
+        if (settings.url) {
+          broadcastToRenderers('steam:error', {
+            message:
+              'Proxy not saved: secure storage unavailable on this system. It will work until you close the app.',
+          });
+        }
+      }
+      await rm(this.#getLegacyProxyPath(), { force: true });
+    } catch (err: unknown) {
+      console.error('Failed to save proxy settings:', err instanceof Error ? err.message : err);
+      broadcastToRenderers('steam:error', { message: 'Failed to save proxy settings' });
+    }
   }
 
   #getSteamUserProxyOptions(): Record<string, string | null> {
@@ -311,6 +351,7 @@ class SteamConnection implements AppModule {
   }
 
   async #setProxySettings(settings: ProxySettings): Promise<void> {
+    await this.#proxyReady;
     this.#proxySettings = settings;
     await this.#saveProxySettings(settings);
     this.#applySteamUserProxy();
@@ -527,6 +568,9 @@ class SteamConnection implements AppModule {
   // --- Session ---
 
   async #trySavedSession(): Promise<boolean> {
+    // Signing in before the proxy is set would expose the real IP
+    await this.#proxyReady;
+
     // Migrate legacy session.enc if present
     await this.#migrateLegacySession();
 
