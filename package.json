@@ -43,7 +43,7 @@
   },
   "dependencies": {
     "@app/main": "*",
-    "@tanstack/vue-virtual": "^3.13.57",
+    "@tanstack/vue-virtual": "^3.14.4",
     "vue-eslint-parser": "^10.4.2"
   }
 }
