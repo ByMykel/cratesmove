@@ -23,7 +23,7 @@
   "devDependencies": {
     "@app/electron-versions": "*",
     "electron-devtools-installer": "4.0.0",
-    "typescript": "7.0.2",
-    "vite": "8.4.3"
+    "typescript": "7.1.2",
+    "vite": "8.4.5"
   }
 }
