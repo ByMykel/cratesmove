@@ -19,6 +19,6 @@
     "@app/electron-versions": "*",
     "mlly": "1.8.2",
     "typescript": "7.1.2",
-    "vite": "8.4.5"
+    "vite": "8.4.6"
   }
 }
